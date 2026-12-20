@@ -1,0 +1,510 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Ludo</title>
+<script async src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 0,#2a3170,#0d1020) fixed;color:#fff;font-family:system-ui,sans-serif;padding:env(safe-area-inset-top) 10px env(safe-area-inset-bottom);min-height:100vh}
+.s{display:none;max-width:480px;margin:auto;padding:10px 0}.s.on{display:block}h1{text-align:center;margin:8px;letter-spacing:4px}h3{margin:2px 0 8px;font-size:14px;letter-spacing:1px;opacity:.85}
+button,input{font-size:16px;border-radius:12px;border:0;padding:12px;margin:3px 0;font-family:inherit}button{background:linear-gradient(#6f7dff,#4a58e0);color:#fff;font-weight:700;box-shadow:0 3px 0 #2c36a8}button:active{transform:translateY(2px);box-shadow:none}
+button.g{background:#2a3050;box-shadow:0 3px 0 #171b33}button.r{background:#e53935;box-shadow:0 3px 0 #9a2321}button:disabled{opacity:.5}
+input{background:#232949;color:#fff;width:100%}.row{display:flex;gap:6px}.row>*{flex:1}.card{background:#1c2140cc;border:1px solid #ffffff14;border-radius:14px;padding:12px;margin:10px 0}
+.f{display:flex;align-items:center;gap:8px;padding:4px 0}.f span{flex:1}.dot{width:10px;height:10px;border-radius:50%;background:#666}.dot.on{background:#3ddc84}
+#cv{width:100%;aspect-ratio:1;display:block;touch-action:manipulation}.pl{display:flex;gap:4px;margin-bottom:6px}.pl div{flex:1;padding:5px;border-radius:10px;text-align:center;border:2px solid transparent;font-size:12px}.pl div.t{border-color:#fff;box-shadow:0 0 12px #fff8}
+#toast{position:fixed;top:10px;left:50%;transform:translateX(-50%);background:#000c;padding:10px 16px;border-radius:20px;display:none;z-index:9;max-width:90%}
+#inv{position:fixed;bottom:10px;left:10px;right:10px;background:#5b6cff;padding:12px;border-radius:12px;display:none;z-index:9}#chat{font-size:13px;max-height:70px;overflow:auto}
+#dice{flex:0 0 78px;width:78px;height:78px;padding:9px;background:linear-gradient(145deg,var(--dc,#e8383d),color-mix(in srgb,var(--dc,#e8383d) 55%,#000));border:3px solid #fff;border-radius:18px;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);box-shadow:0 5px 0 #0006,0 10px 16px #0006;margin:6px auto}
+#dice b{width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#e4e4e4);transform:scale(.72);opacity:0;box-shadow:0 1px 2px #0008}#dice:disabled{opacity:.85}
+#dice:not(:disabled){animation:pu 1s infinite}@keyframes pu{50%{box-shadow:0 5px 0 #0006,0 0 26px 8px #ffd54f}}
+#dice.roll{animation:sh .12s infinite}@keyframes sh{0%{transform:rotate(-14deg) translateY(-5px)}50%{transform:rotate(14deg)}100%{transform:rotate(-14deg) translateY(-5px)}}
+#win{position:absolute;inset:0;background:#000b;border-radius:14px;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center}
+
+:root{--gold:#ffd54f;--goldd:#d99a00}
+/* loading screen */
+#load{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(circle at 50% 28%,#3a43a0,#0d1020 70%);transition:opacity .5s}
+.ld-logo{font-size:64px;font-weight:900;letter-spacing:8px;line-height:1;text-shadow:0 5px 0 #0008}
+.ld-pawns{display:flex;gap:12px}.ld-pawns i{width:22px;height:22px;border-radius:50%;border:3px solid #fff;animation:bn .9s infinite ease-in-out}
+.ld-pawns i:nth-child(2){animation-delay:.12s}.ld-pawns i:nth-child(3){animation-delay:.24s}.ld-pawns i:nth-child(4){animation-delay:.36s}
+@keyframes bn{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+.ld-bar{width:min(260px,70vw);height:8px;border-radius:4px;background:#ffffff22;overflow:hidden}.ld-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#e8383d,#f9c31f,#2fb457,#2a7de1);animation:ldf 2.1s ease-out forwards}
+@keyframes ldf{to{width:100%}}.ld-s{font-size:13px;opacity:.75}.ld-by{position:absolute;bottom:calc(22px + env(safe-area-inset-bottom));font-size:13px;letter-spacing:1px;opacity:.7}
+/* dialog */
+#dlg{position:fixed;inset:0;background:#000a;z-index:40;display:none;align-items:center;justify-content:center;padding:20px}
+.dbox{background:#1c2140;border:1px solid #ffffff26;border-radius:16px;padding:18px;width:100%;max-width:340px}.dbox p{margin:0 0 12px;line-height:1.45}
+/* menus */
+.logo{font-size:56px;font-weight:900;letter-spacing:6px;line-height:1;text-align:center;margin:10px 0 2px;text-shadow:0 4px 0 #0008}
+.logo span:nth-child(1){color:#ff5a5f}.logo span:nth-child(2){color:#3ddc84}.logo span:nth-child(3){color:#ffd54f}.logo span:nth-child(4){color:#5aa2ff}
+.tag{text-align:center;font-size:13px;opacity:.7;margin-bottom:8px}
+.prof{display:flex;align-items:center;gap:14px}.prof #av{flex:0 0 64px;height:64px;display:grid;place-items:center;font-size:36px;background:#ffffff14;border:2px solid var(--gold);border-radius:50%;cursor:pointer}
+.pinfo{flex:1;min-width:0}.nm{font-size:18px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lv{font-size:12px;opacity:.75}
+.xp{height:6px;border-radius:3px;background:#ffffff1f;margin:5px 0 8px;overflow:hidden}.xp i{display:block;height:100%;background:var(--gold)}
+.coinpill{display:inline-block;background:#0008;border:1px solid var(--gold);color:var(--gold);border-radius:20px;padding:3px 12px;font-weight:800;margin-right:8px}.st2{opacity:.7}
+.mode,.tile{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:14px 16px;margin:7px 0;background:linear-gradient(#2c3370,#232a5c);box-shadow:0 4px 0 #11153a;border:1px solid #ffffff1c}
+.mode i{font-style:normal;font-size:30px}.mode span,.tile span{display:flex;flex-direction:column}
+.mode small,.tile small{font-weight:400;opacity:.75;font-size:12px;margin-top:2px}
+.mode.gold{background:linear-gradient(#f9c31f,var(--goldd));color:#2a1b00;box-shadow:0 4px 0 #8a5e00}.mode.gold small{opacity:.85}
+.big{font-size:20px;font-weight:900}.sub{text-align:center;font-size:13px;opacity:.75;margin:-2px 0 10px}
+.pd{flex-direction:row!important;gap:4px;min-width:84px}.pd i{width:18px;height:18px;border-radius:50%;border:2px solid #fff;display:inline-block}
+.tiles3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tile.sm{flex-direction:column;justify-content:center;text-align:center;gap:2px;padding:12px 4px;margin:0}.tile.sm span{align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{flex:1 0 21%;background:#232949;box-shadow:0 3px 0 #11153a;border:2px solid transparent;padding:10px 2px}
+.chip.sel{background:linear-gradient(#f9c31f,var(--goldd));color:#2a1b00;border-color:#fff;box-shadow:0 3px 0 #8a5e00}.chip.lock{opacity:.35}
+.wallet{display:flex;justify-content:space-between;align-items:center}.wallet b{font-size:22px;color:var(--gold)}
+details.srv{margin:10px 0}details.srv>summary{cursor:pointer;padding:10px 4px;opacity:.8;font-size:14px}details.card>summary{cursor:pointer;font-weight:700}
+.betinfo{border-color:var(--gold);text-align:center;color:var(--gold)}
+.credit{text-align:center;opacity:.6;font-size:12px;letter-spacing:1px;margin:14px 0 8px}
+.won{color:var(--gold);font-weight:800;font-size:20px}.lost{color:#ff8a80;font-weight:700;font-size:18px}
+@media(prefers-reduced-motion:reduce){.ld-pawns i{animation:none}}
+button{transition:transform .12s,filter .15s}button:hover:not(:disabled){filter:brightness(1.12)}
+.dgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}.dc{padding:12px 2px;border-radius:12px;background:#232949;text-align:center;border:2px solid transparent;font-size:12px}.dc b{display:block;font-size:20px;color:var(--gold);margin:4px 0}.dc.cur{border-color:var(--gold);box-shadow:0 0 14px #ffd54f88}.dc.done{opacity:.55}.dc.d7{grid-column:span 2}
+.bar{height:10px;border-radius:5px;background:#ffffff1f;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;background:linear-gradient(90deg,#3ddc84,#ffd54f)}
+.badge{display:inline-block;margin:3px;padding:6px 10px;border-radius:20px;background:#ffffff14;font-size:12px;opacity:.5}.badge.on{background:var(--gold);color:#2a1b00;font-weight:700;opacity:1}
+.stg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stg div{background:#232949;border-radius:10px;padding:8px;font-size:13px}.stg b{display:block;font-size:17px;color:var(--gold)}
+select,textarea{font-size:16px;border-radius:12px;border:0;padding:12px;margin:3px 0;font-family:inherit;background:#232949;color:#fff;width:100%}
+.hc details.card p{margin:8px 0 0;font-size:14px;line-height:1.45;opacity:.9}.wa{background:linear-gradient(#25d366,#128c4a);box-shadow:0 3px 0 #0b5c31}
+.axe{color:#ff8a80;font-weight:700;font-size:14px;margin:4px 0;min-height:4px}.axw{border-color:#ff8a80;color:#ffb3ad;font-size:13px}.axn{font-size:13px;line-height:1.5;opacity:.9;margin-top:8px}.axk{width:22px!important;height:22px;padding:0;margin:0;flex:0 0 22px}
+</style></head><body><div id="toast"></div><div id="inv"></div>
+<div id="load"><div class="ld-logo"><span style="color:#ff5a5f">L</span><span style="color:#3ddc84">U</span><span style="color:#ffd54f">D</span><span style="color:#5aa2ff">O</span></div><div class="ld-pawns"><i style="background:#e8383d"></i><i style="background:#2fb457"></i><i style="background:#f9c31f"></i><i style="background:#2a7de1"></i></div><div class="ld-bar"><i></i></div><div class="ld-s" style="font-size:16px;opacity:1">Welcome to Ludo Game</div><div class="ld-s" id="ldp">Loading 0%</div><div class="ld-by">Developed by Muin</div></div>
+<div id="dlg"><div class="dbox"><p id="dm"></p><input id="di" style="display:none"><div class="row"><button class="g" id="dn">Cancel</button><button id="dy">OK</button></div></div></div>
+
+<div class="s" id="authscr">
+<div class="logo"><span>L</span><span>U</span><span>D</span><span>O</span></div><div class="tag">Log in to save your coins and progress</div>
+<div class="card axw" id="ax_warn" style="display:none">⚠ Storage is blocked in this browser. Accounts cannot be saved after you close the game. Open the file in Chrome.</div>
+<div class="row" id="ax_tabs"><button class="chip sel" id="ax_t_login" onclick="axTab('login')">Login</button><button class="chip" id="ax_t_signup" onclick="axTab('signup')">Sign Up</button></div>
+<div class="card" id="ax_p_login"><h3>LOGIN</h3>
+<input id="ax_lu" placeholder="Username or Registration ID" autocapitalize="off" autocomplete="username" spellcheck="false">
+<input id="ax_lp" type="password" placeholder="Password" autocomplete="current-password" onkeydown="axKey(event,axDoLogin)">
+<label class="f"><input type="checkbox" id="ax_keep" class="axk" checked><span>Keep me logged in on this device</span></label>
+<div class="axe" id="ax_le"></div>
+<button style="width:100%" onclick="axDoLogin()">Log In</button>
+<button class="g" style="width:100%" onclick="axTab('rec')">Forgot password / Find my account</button>
+<div class="axn">New player? Tap <b>Sign Up</b>. Logging in never creates a new account.</div></div>
+<div class="card" id="ax_p_signup" style="display:none"><h3>CREATE ACCOUNT</h3>
+<input id="ax_sn" placeholder="Player Name" maxlength="16" autocomplete="nickname">
+<input id="ax_su" placeholder="Username (3-16 letters, numbers, _)" maxlength="16" autocapitalize="off" autocomplete="username" spellcheck="false">
+<input id="ax_sp" type="password" placeholder="Password (6+ characters)" autocomplete="new-password">
+<input id="ax_sc" type="password" placeholder="Confirm Password" autocomplete="new-password" onkeydown="axKey(event,axDoSignup)">
+<div class="axe" id="ax_se"></div>
+<button style="width:100%" onclick="axDoSignup()">Create Account</button>
+<div class="axn">A unique Registration ID and a Recovery Code are created for you automatically.</div></div>
+<div class="card" id="ax_p_rec" style="display:none"><h3>FIND / RECOVER ACCOUNT</h3>
+<input id="ax_ri" placeholder="Username or Registration ID" autocapitalize="off" spellcheck="false" onkeydown="axKey(event,axRecFind)">
+<button style="width:100%" onclick="axRecFind()">🔍 Find Account</button>
+<div class="axe" id="ax_re"></div><div id="ax_rf"></div>
+<details class="card"><summary>Restore from Backup Code</summary><textarea id="ax_bk" rows="4" placeholder="Paste your backup code here (starts with LUDO1.)"></textarea><button style="width:100%" onclick="axDoRestore()">Restore Account</button><div class="axe" id="ax_be"></div></details>
+<details class="card"><summary>Accounts saved on this device</summary><div id="ax_dl"></div></details>
+<details class="card"><summary>ℹ How recovery works</summary><div class="axn"><b>Saved on this device only.</b> Accounts and progress are stored in this browser's local storage. There is no server or cloud database.<br><br><b>Forgot password:</b> find your account, then enter your Recovery Code (shown once when you signed up) to set a new password. Your coins and progress stay the same.<br><br><b>New phone or cleared browser data:</b> use a Backup Code made in Settings, Backup. Without a backup or the original browser data, the account cannot be recovered.<br><br><b>Limits:</b> without a backend nobody can verify you or reset a password for you. Cloud recovery from any device needs a server and database.</div></details>
+<button class="g" style="width:100%" onclick="axTab('login')">← Back to Login</button></div>
+<div class="card" id="ax_p_res" style="display:none"></div>
+<div class="credit">Developed by Muin</div></div>
+<div class="s" id="axbk"><button class="g" onclick="goHome()">← Back</button><h1>💾 BACKUP</h1><div class="sub">Copy this code and keep it safe. It restores your account and progress on any phone.</div>
+<textarea id="ax_bt" rows="9" readonly onclick="this.select()"></textarea><div class="row"><button onclick="axCopy($('ax_bt').value)">📋 Copy</button><button class="g" onclick="axDl()">⬇ Download .txt</button></div>
+<div class="axn">The code holds your account, progress and your hashed password. Keep it private. To restore: Login screen, Forgot password, Restore from Backup Code.</div></div>
+<div class="s" id="home">
+<div class="logo"><span>L</span><span>U</span><span>D</span><span>O</span></div><div class="tag">Classic board game</div>
+<div class="card prof"><b id="av" onclick="cycAv()"></b><div class="pinfo" id="me"></div></div>
+<button class="mode" onclick="pick('practice')"><i>🤖</i><span><b>Play vs Robot</b><small>Easy, Normal or Hard. Works offline. No coins.</small></span></button>
+<button class="mode gold" onclick="pick('rbet')"><i>🪙</i><span><b>Robot Betting</b><small>Stake coins against the robot.</small></span></button>
+<button class="mode gold" onclick="goOnline()"><i>🌐</i><span><b>Online Friend Room</b><small>Play and bet with friends. Winner takes the pot.</small></span></button>
+<button class="mode" onclick="pick('local')"><i>📱</i><span><b>Pass &amp; Play</b><small>Local multiplayer on one phone. No coins.</small></span></button>
+<div class="tiles3"><button class="tile sm" onclick="openDaily()"><span><b class="big">🎁</b>Daily<small id="dd"></small></span></button><button class="tile sm" onclick="openM()"><span><b class="big">🎯</b>Missions<small></small></span></button><button class="tile sm" onclick="openShop()"><span><b class="big">🛒</b>Shop<small></small></span></button><button class="tile sm" onclick="openProf()"><span><b class="big">👤</b>Profile<small></small></span></button><button class="tile sm" onclick="openHC()"><span><b class="big">📖</b>Help<small></small></span></button><button class="tile sm" onclick="$('setd').open=true;$('setd').scrollIntoView()"><span><b class="big">⚙</b>Settings<small></small></span></button></div>
+<details class="card" id="setd"><summary>⚙ Settings</summary><div class="card" id="ax_set" style="margin:8px 0"></div><div class="f" style="margin-top:8px"><span>🔊 Volume</span><input type="range" id="vol" min="0" max="1" step=".1" value=".5" onchange="LS.vol=this.value"></div>
+<div class="row"><button class="g" id="bth" onclick="cyc()"></button><button class="g" id="bmu" onclick="tg('mus')"></button></div><div class="row"><button class="g" id="bvi" onclick="tg('vib')"></button><button class="g" id="bau" onclick="tg('auto')"></button></div>
+<button class="g" style="width:100%" onclick="ren()">✏ Change Name</button><button class="r" style="width:100%" onclick="ask('Reset all progress of this account? Your login stays.',{ok:'Reset',danger:1,cb:axResetProg})">Reset Progress</button></details>
+<div class="credit">Developed by Muin</div></div>
+
+<div class="s" id="pick"><button class="g" onclick="show('home')">← Back</button><h1 id="pkt"></h1><div class="sub" id="pks"></div><div id="pko"></div><div id="pkl"></div></div>
+<div class="s" id="daily"><button class="g" onclick="goHome()">← Back</button><h1>🎁 DAILY REWARD</h1><div class="sub">Claim once a day. Day 7 pays 🪙 100, then the cycle restarts.</div><div id="dgrid" class="dgrid"></div><button id="dclaim" style="width:100%" onclick="claimDaily()"></button></div>
+<div class="s" id="missions"><button class="g" onclick="goHome()">← Back</button><h1>🎯 MISSIONS</h1><div class="sub">Missions reset every day.</div><div id="mlist"></div></div>
+<div class="s" id="shop"><button class="g" onclick="goHome()">← Back</button><h1>🛒 COIN SHOP</h1><div class="card wallet"><span>Your coins</span><b class="pc"></b></div><div class="card"><h3>Earn coins</h3><button class="mode" onclick="openDaily()"><i>🎁</i><span><b>Daily reward</b><small>Up to 🪙 100 a day</small></span></button><button class="mode" onclick="openM()"><i>🎯</i><span><b>Missions</b><small>Up to 🪙 170 a day</small></span></button><div class="f"><span>🏆 Win matches: a robot bet pays your stake × players, a friend room pays the whole pot.</span></div></div><details class="card" open><summary>Coin history</summary><div id="hist"></div></details><small>Coins are earned by playing. There are no paid purchases.</small></div>
+<div class="s" id="profile"><button class="g" onclick="goHome()">← Back</button><h1>👤 PROFILE</h1><div id="pfc"></div></div>
+<div class="s hc" id="hc"><div class="row"><button class="g" onclick="hcBack()">← Back</button><button class="g" onclick="goHome()">🏠 Home</button></div><h1 id="hct"></h1><div id="hcb"></div></div>
+
+<div class="s" id="online"><button class="g" onclick="show('home')">← Back</button><h1>🌐 FRIEND ROOM</h1>
+<div class="card wallet"><span>Your coins</span><b id="pcoins"></b></div>
+<div class="card"><h3>1. Choose your bet</h3><div class="chips" id="bets"></div><small id="betnote"></small></div>
+<div class="card"><h3>2. Create a room</h3><div class="tiles3" id="hb"></div><small>Share the 6-digit code with your friends. The host must keep the game open. Needs internet.</small></div>
+<div class="card"><h3>Or join a friend</h3><div class="row"><input id="pcode" placeholder="6-digit room code" inputmode="numeric"><button onclick="p2pJoin()" style="flex:0 0 90px">Join</button></div><small>You pay the bet when the match starts. Leave before it starts to get out for free.</small></div>
+<details class="srv" id="srvbox"><summary>Own server (advanced)</summary><div class="card"><h3>OWN SERVER (accounts &amp; friends)</h3><div class="row"><input id="srv" placeholder="host:port  (e.g. 192.168.1.5:3000)"><button onclick="connect()" style="flex:0 0 100px">Connect</button></div><small id="cst">Not connected</small></div>
+<div class="card" id="authbox" style="display:none"><h3>ACCOUNT</h3><input id="u" placeholder="Username"><input id="p" type="password" placeholder="Password"><div class="row"><button onclick="S({t:'login',u:u.value,p:p.value})">Log In</button><button onclick="S({t:'register',u:u.value,p:p.value})">Sign Up</button></div><button class="g" style="width:100%" onclick="S({t:'guest'})">Play as Guest</button><button class="g" style="width:100%" onclick="reset()">Forgot password?</button></div>
+<div id="onmenu" style="display:none"><div class="card f"><b id="oav" style="font-size:34px"></b><span id="ome"></span></div>
+<div class="card"><h3>⚡ QUICK MATCH</h3><div class="row"><button onclick="S({t:'quick',size:2})">2 Players</button><button onclick="S({t:'quick',size:3})">3 Players</button><button onclick="S({t:'quick',size:4})">4 Players</button></div></div>
+<div class="card"><h3>🔒 PRIVATE ROOM</h3><div class="row"><button onclick="S({t:'create',size:2})">2 Players</button><button onclick="S({t:'create',size:3})">3 Players</button><button onclick="S({t:'create',size:4})">4 Players</button></div><div class="row"><input id="jc" placeholder="Room code"><button onclick="S({t:'join',code:jc.value})">Join</button></div></div>
+<button id="odl" class="g" style="width:100%" onclick="S({t:'daily'})">🎁 Claim Daily Reward</button>
+<div class="card"><h3>👥 FRIENDS</h3><div id="reqs"></div><div id="fl"></div><div class="row"><input id="fp" placeholder="Friend's Player ID"><button onclick="S({t:'fadd',pid:fp.value});fp.value=''" style="flex:0 0 80px">Add</button></div></div>
+<button class="r" style="width:100%" onclick="logout()">Log Out</button></div></details></div>
+
+<div class="s" id="lobby"><h1>ROOM <span id="rc"></span></h1><div class="card betinfo" id="lbet" style="display:none"></div><div class="card"><h3 id="lsz"></h3><div id="seats"></div></div>
+<div class="row"><button onclick="share()">🔗 Share</button><button class="g" id="bbot" onclick="S({t:'addbot'})">+ Bot</button></div><div class="row"><button id="brd" onclick="S({t:'ready'})">✅ Ready</button><button id="bst" onclick="S({t:'start'})">▶ Start</button></div>
+<div class="card"><h3>INVITE FRIENDS</h3><div id="il"></div></div><button class="r" style="width:100%" onclick="leaveMatch()">Leave Room</button></div>
+
+<div class="s" id="game"><div class="pl" id="pl"></div><div style="position:relative"><canvas id="cv" width="720" height="720"></canvas><div id="win"></div></div><div id="tm" style="text-align:center;font-size:12px;opacity:.7;margin-top:4px"></div>
+<div class="row" style="align-items:center"><button id="dice" onclick="S({t:'roll'})"><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></button><div id="st" style="text-align:center;font-weight:600"></div></div>
+<div class="row"><button class="g" onclick="S({t:'chat',m:'😀'})">😀</button><button class="g" onclick="S({t:'chat',m:'😂'})">😂</button><button class="g" onclick="S({t:'chat',m:'👍'})">👍</button><button class="g" onclick="S({t:'chat',m:'😡'})">😡</button><button class="r" onclick="askLeave()">Leave</button></div><div id="chat"></div></div>
+
+<script>
+const $=id=>document.getElementById(id);let LS;try{localStorage.setItem('_t','1');LS=localStorage}catch(e){LS={}}
+window.onerror=(m,s,l)=>toast('Error: '+m+' (line '+l+')');
+{let n=0;const li=setInterval(()=>{n=Math.min(100,n+5);const e=$('ldp');if(e)e.textContent='Loading '+n+'%';if(n>=100)clearInterval(li)},100)}
+setTimeout(()=>{const l=$('load');if(!l)return;l.style.opacity=0;setTimeout(()=>l.remove(),500)},2300);
+function ask(msg,o={}){$('dm').textContent=msg;const i=$('di');i.style.display=o.input?'block':'none';i.value=o.val||'';$('dy').textContent=o.ok||'OK';$('dy').className=o.danger?'r':'';$('dlg').style.display='flex';if(o.input)setTimeout(()=>i.focus(),50);
+ const close=()=>{$('dlg').style.display='none'};$('dn').onclick=close;$('dy').onclick=()=>{const v=o.input?i.value:true;close();o.cb&&o.cb(v)}}
+const COL=['#e8383d','#2fb457','#f9c31f','#2a7de1'],START=[0,13,26,39],SAFE=[0,8,13,21,26,34,39,47],AVS=['😀','😎','🤠','🦁','🐯','🐼','🦊','🐸','🤖','👑'];
+let ws=null,om=null,room=null,G=null,disp=[],mode='L',gm=null,pp={host:false,peer:null,conn:null,conns:{},seats:[],size:0,code:'',pid:'',nextId:1,intentional:false,bet:0},wantOn=false,retry=0,pend=new URLSearchParams(location.search).get('room');
+const T=[],seg=(x,y,dx,dy,n)=>{for(let i=0;i<n;i++)T.push([x+dx*i,y+dy*i])};
+seg(1,6,1,0,5);seg(6,5,0,-1,6);seg(7,0,1,0,2);seg(8,1,0,1,5);seg(9,6,1,0,6);seg(14,7,0,1,2);seg(13,8,-1,0,5);seg(8,9,0,1,6);seg(7,14,-1,0,2);seg(6,13,0,-1,5);seg(5,8,-1,0,6);seg(0,7,0,-1,2);
+const YO=[[0,0],[9,0],[9,9],[0,9]],YC=[[2,2],[4,2],[2,4],[4,4]];
+const cellOf=(c,p,t)=>{if(p<0)return[YC[t][0]+YO[c][0],YC[t][1]+YO[c][1]];if(p<=50)return T[(START[c]+p)%52];const q=p-50;
+ if(p===56)return[7+[-.3,.3,.3,-.3][c],7+[-.3,-.3,.3,.3][c]];return[[q,7],[7,q],[14-q,7],[7,14-q]][c]};
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t.k);t.k=setTimeout(()=>t.style.display='none',2600)}
+function show(id){document.querySelectorAll('.s').forEach(e=>e.classList.toggle('on',e.id===id))}
+/* ---------- routing: local engine vs online server ---------- */
+const LOC=new Set(['practice','local','ldaily','lavatar','lrename']);
+function S(o){if(LOC.has(o.t)||(gm==='L'&&['roll','move','leave','chat'].includes(o.t)))return lhandle(o);if(gm==='P')return pRoute(o);if(ws&&ws.readyState===1)ws.send(JSON.stringify(o));else toast('Not connected to a server')}
+function goOnline(){show('online');betUI();$('srv').value=LS.srv||(location.protocol.startsWith('http')?location.host:'');if(!ws||ws.readyState>1){if($('srv').value)connect()}}
+function connect(){let v=($('srv').value||'').trim();if(!v)return toast('Enter your server address');const sec=/^(wss|https):/.test(v)||location.protocol==='https:';v=v.replace(/^(wss?|https?):\/\//,'');v=(sec?'wss://':'ws://')+v;
+ LS.srv=v.replace(/^wss?:\/\//,'');if(ws){ws.onclose=null;try{ws.close()}catch(e){}}$('cst').textContent='Connecting...';wantOn=true;let w;try{w=new WebSocket(v)}catch(e){return toast('Invalid address')}ws=w;
+ w.onopen=()=>{retry=0;$('cst').textContent='Connected to '+LS.srv;(LS.tsrv===v&&LS.tok)?w.send(JSON.stringify({t:'resume',token:LS.tok})):showAuth()};
+ w.onmessage=e=>{mode='O';on(JSON.parse(e.data))};
+ w.onclose=()=>{if(ws!==w)return;$('cst').textContent='Disconnected';if(wantOn&&retry<8){retry++;setTimeout(connect,2000)}};w.onerror=()=>{$('cst').textContent='Cannot reach server'}}
+function showAuth(){$('srvbox').open=true;$('authbox').style.display='block';$('onmenu').style.display='none'}
+function reset(){const u=prompt('Username'),rc=u&&prompt('Recovery code'),p=rc&&prompt('New password (6+ characters)');if(p)S({t:'reset',u,rc,p})}
+function logout(){S({t:'logout',token:LS.tok});delete LS.tok;wantOn=false;try{ws.close()}catch(e){}om=null;room=null;G=null;gm=null;showAuth();show('home')}
+function on(m){switch(m.t){
+ case'noauth':delete LS.tok;showAuth();break;
+ case'auth':LS.tok=m.token;LS.tsrv=(location.protocol==='https:'||/^wss:/.test(ws.url)?'wss://':'ws://')+LS.srv;if(m.recovery)alert('SAVE YOUR RECOVERY CODE: '+m.recovery+'\n(needed to reset your password)');break;
+ case'err':case'toast':toast(m.m);break;
+ case'me':if(mode==='L')homeUI();else{om=m;onlineUI();if(!room&&!G&&!$('lobby').classList.contains('on'))show('online');if(pend){S({t:'join',code:pend});pend=null}}break;
+ case'room':room=m;gm=mode;if(m.state==='lobby'){G=null;lobbyUI();show('lobby')}break;
+ case'left':room=null;G=null;gm=null;show(mode==='L'?'home':'online');break;
+ case'you':pp.pid=m.pid;break;
+ case'g':gm=mode;game(m);break;
+ case'chat':$('chat').innerHTML+=`<div><b>${m.n}</b>: ${m.m}</div>`;$('chat').scrollTop=1e5;tone(600,.05);break;
+ case'invite':{const i=$('inv');i.style.display='block';i.innerHTML=`${m.from} invited you to play! <div class=row><button onclick="S({t:'join',code:'${m.code}'});inv.style.display='none'">Accept</button><button class=g onclick="S({t:'irej',pid:'${m.pid}'});inv.style.display='none'">Reject</button></div>`;tone(800,.2);break}}}
+function profile(m){return`<b>${m.name}</b> #${m.pid}${m.guest?' (Guest)':''}<br>Level ${m.level} · XP ${m.xp%100}/100 · 🪙 ${m.coins}<br>Matches ${m.matches} · Wins ${m.wins} · Win rate ${m.matches?Math.round(m.wins*100/m.matches):0}% · Best streak ${m.best}`}
+function homeUI(){refreshHome();refreshOpts();show(cur0())}
+const cur0=()=>document.querySelector('.s.on')?.id||'home';
+function onlineUI(){$('srvbox').open=true;$('authbox').style.display='none';$('onmenu').style.display='block';$('oav').textContent=om.avatar;$('ome').innerHTML=profile(om);$('odl').style.display=om.daily?'block':'none';
+ $('reqs').innerHTML=om.reqs.map(f=>`<div class=f><span>${f.avatar} ${f.name} #${f.pid}</span><button onclick="S({t:'fresp',pid:'${f.pid}',ok:1})">✔</button><button class=r onclick="S({t:'fresp',pid:'${f.pid}',ok:0})">✖</button></div>`).join('');
+ $('fl').innerHTML=om.friends.map(f=>`<div class=f><i class="dot ${f.online?'on':''}"></i><span>${f.avatar} ${f.name} #${f.pid}<br><small>${f.online?(f.room?'In a room':'Online'):'Offline'}</small></span><button class=g onclick="S({t:'fdel',pid:'${f.pid}'})">✖</button></div>`).join('')||'<small>No friends yet. Share your Player ID: #'+om.pid+'</small>';
+ if(room&&room.state==='lobby')lobbyUI()}
+function lobbyUI(){const lb=$('lbet'),p2=!!room.p2p;$('rc').textContent=room.code;lb.style.display=room.bet?'block':'none';if(room.bet)lb.innerHTML=`🪙 Bet <b>${room.bet}</b> each · Winner takes <b>${room.bet*room.seats.length}</b>`+(room.seats.length<room.size?` (up to ${room.bet*room.size})`:'');
+ $('bbot').style.display=p2?'none':'';$('brd').style.display=p2?'none':'';$('bst').style.display=(p2&&!pp.host)?'none':'';$('lsz').textContent=`${room.seats.length} / ${room.size} PLAYERS`+(room.pub&&room.seats.length<room.size?' · searching...':'')+(room.p2p&&room.seats.length<room.size?' · waiting for friends':'');
+ $('seats').innerHTML=room.seats.map((s,i)=>`<div class=f><b style="color:${COL[i]};font-size:20px">●</b><span>${s.avatar} ${s.name}${s.pid===room.host?' 👑':''}</span>${s.ready?'✅':'⏳'}</div>`).join('');
+ $('il').innerHTML=(om?om.friends:[]).filter(f=>f.online).map(f=>`<div class=f><span>${f.avatar} ${f.name}</span><button onclick="S({t:'invite',pid:'${f.pid}'})">Invite</button></div>`).join('')||'<small>No friends online</small>'}
+function share(){const txt='Join my Ludo room! Code: '+room.code,l=location.protocol.startsWith('http')?location.origin+'/?room='+room.code:'';if(navigator.share)navigator.share({title:'Ludo',text:txt,url:l||undefined}).catch(()=>{});else{const c=l||room.code;(navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>toast('Copied!'),()=>toast('Room code: '+room.code))}}
+/* ---------- coins, bets, menus, leave ---------- */
+const BETS=[100,200,300,500,1000,2000,5000],esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let bet=+LS.bet||100,pk='practice',stkId=null,payId=null;
+function refreshHome(){const m=meMsg();$('av').textContent=m.avatar;$('me').innerHTML=`<div class="nm">${esc(m.name)}</div><div class="lv">Level ${m.level} · XP ${m.xp%100}/100</div><div class="xp"><i style="width:${m.xp%100}%"></i></div><span class="coinpill">🪙 ${m.coins}</span><small class="st2">Wins ${m.wins}/${m.matches}</small>`;$('dd').textContent=m.daily?'Claim now!':'Claimed ✓';axSetUI()}
+function updCoins(){document.querySelectorAll('#pcoins,.pc').forEach(e=>e.textContent='🪙 '+P.coins)}
+function betUI(){if(!BETS.includes(bet)||P.coins<bet)bet=[...BETS].reverse().find(b=>b<=Math.min(bet||100,P.coins))||0;
+ $('bets').innerHTML=BETS.map(b=>`<button class="chip${b===bet?' sel':''}${P.coins<b?' lock':''}" onclick="setBet(${b})">${b}</button>`).join('');
+ $('hb').innerHTML=[2,3,4].map(n=>`<button class="tile sm" onclick="p2pHost(${n})" ${bet?'':'disabled'}><span><b class="big">${n} Players</b><small>Winner gets 🪙 ${bet*n}</small></span></button>`).join('');
+ $('betnote').textContent=bet?`Every player pays 🪙 ${bet}. The winner takes the whole pot.`:'You need at least 100 coins to play online. Claim your daily reward on the main menu.';updCoins()}
+function setBet(b){if(P.coins<b)return toast('Not enough coins for a 🪙 '+b+' match');bet=b;LS.bet=b;betUI()}
+let diff=LS.diff||'normal',rbet=+LS.rbet||100;
+function pick(k){pk=k;$('pkt').textContent={practice:'PLAY VS ROBOT',rbet:'ROBOT BETTING',local:'PASS & PLAY'}[k];$('pks').textContent=k==='local'?'Friends take turns on this phone. No coins.':k==='rbet'?'Beat the robot to win coins. Pick a stake.':'Practice offline. No coins can be won or bet.';renderPk();show('pick')}
+function renderPk(){let h='';if(pk!=='local')h+=`<div class="card"><h3>Robot level</h3><div class="row">${['easy','normal','hard'].map(d=>`<button class="chip${d===diff?' sel':''}" onclick="setD('${d}')">${d[0].toUpperCase()+d.slice(1)}</button>`).join('')}</div></div>`;
+ if(pk==='rbet')h+=`<div class="card"><h3>Your stake <span class="coinpill" style="float:right;margin:0">🪙 ${P.coins}</span></h3><div class="chips">${BETS.map(b=>`<button class="chip${b===rbet?' sel':''}${P.coins<b?' lock':''}" onclick="setR(${b})">${b}</button>`).join('')}</div><div class="card betinfo" style="margin-bottom:0">Win = stake × players. Lose = lose your stake. Leaving early counts as a loss.</div></div>`;
+ $('pko').innerHTML=h;$('pkl').innerHTML=[2,3,4].map(n=>`<button class="tile" onclick="pickGo(${n})"><span class="pd">${[0,1,2,3].filter(c=>n===2?c%2===0:c<n).map(c=>`<i style="background:${COL[c]}"></i>`).join('')}</span><span><b class="big">${n} Players</b><small>${pk==='local'?'Pass the phone around':pk==='rbet'?'You vs '+(n-1)+(n>2?' robots':' robot')+' · win 🪙 '+rbet*n:'You vs '+(n-1)+(n>2?' robots':' robot')}</small></span></button>`).join('')}
+function setD(d){diff=d;LS.diff=d;renderPk()}
+function setR(b){if(P.coins<b)return toast('Not enough coins for a 🪙 '+b+' stake');rbet=b;LS.rbet=b;renderPk()}
+function pickGo(n){if(pk==='local')return S({t:'local',n});const go=()=>S({t:'practice',bots:n-1,diff,bet:pk==='rbet'?rbet:0});if(pk!=='rbet')return go();if(P.coins<rbet)return toast('Not enough coins for this stake');ask(`Stake 🪙 ${rbet} now. Win and get 🪙 ${rbet*n}. Lose and the stake is gone. Leaving counts as a loss.`,{ok:'Confirm bet',cb:go})}
+function betLine(m,pid){if(!m.bet)return'';const a=(m.payout&&m.payout[pid])||0;return a?`<div class="won">🪙 You won ${a} coins</div>`:`<div class="lost">🪙 You lost ${m.bet} coins</div>`}
+function askLeave(){ask(G&&G.bet&&!G.over?`Leave this match? You will lose your 🪙 ${G.bet} bet.`:'Leave this match?',{ok:'Leave',danger:1,cb:leaveMatch})}
+function leaveMatch(){$('dlg').style.display='none';let dest='home';
+ if(pp.host){pClose();dest='online'}
+ else if(pp.conn){pLeaveClient();dest='online'}
+ else if(gm==='O'){try{ws&&ws.readyState===1&&ws.send(JSON.stringify({t:'leave'}))}catch(e){}dest='online'}
+ clearTimeout(LT);clearInterval(dt);if(LG&&!LG.over&&LG.rb&&!LG.local)endStat(false);LG=null;G=null;room=null;gm=null;prevTok=null;disp=[];fx=[];
+ $('dice').classList.remove('roll');$('win').style.display='none';show(dest);if(dest==='home')refreshHome();else betUI()}
+/* ---------- settings ---------- */
+const TH=[{n:'Classic',track:'#fffdf4',line:'#d6c9a8',frame:'#6b4423',trim:'#e6b84a',star:'#d4a017',yard:'#fffaf0',well:'rgba(0,0,0,.1)'},{n:'Night',track:'#2f3568',line:'#4b5399',frame:'#0c0f26',trim:'#7b86ff',star:'#ffd54f',yard:'#1f2552',well:'rgba(255,255,255,.1)'},{n:'Mint',track:'#f4fff8',line:'#b8dcc7',frame:'#2e6b57',trim:'#9be3c3',star:'#e0a800',yard:'#ffffff',well:'rgba(0,0,0,.1)'}];
+let theme=+(LS.th||0),opt={auto:LS.auto!=='0',vib:LS.vib!=='0',mus:LS.mus==='1'},prevTok=null,fx=[],BC=null,BT=-1,tstart=Date.now(),dt=0,mt=0;
+function refreshOpts(){$('bth').textContent='🎨 Board: '+TH[theme].n;$('bmu').textContent='🎵 Music: '+(opt.mus?'On':'Off');$('bvi').textContent='📳 Vibrate: '+(opt.vib?'On':'Off');$('bau').textContent='⚡ Auto-move: '+(opt.auto?'On':'Off')}
+function cyc(){theme=(theme+1)%TH.length;LS.th=theme;refreshOpts()}
+function tg(k){opt[k]=!opt[k];LS[k]=opt[k]?'1':'0';if(k==='mus')music(opt.mus);refreshOpts()}
+function ren(){ask('Your name',{input:1,val:P.name,ok:'Save',cb:n=>{if(n&&n.trim())S({t:'lrename',n:n.trim()})}})}
+function cycAv(){S({t:'lavatar',a:AVS[(AVS.indexOf(P.avatar)+1)%AVS.length]})}
+/* ---------- sound ---------- */
+function tone(f,d=.1,ty='sine',g=.2){try{const a=tone.a||(tone.a=new AudioContext()),o=a.createOscillator(),v=a.createGain();o.type=ty;o.frequency.value=f;v.gain.value=+(LS.vol??.5)*g;o.connect(v);v.connect(a.destination);o.start();o.stop(a.currentTime+d)}catch(e){}}
+const vib=n=>{if(opt.vib&&navigator.vibrate)navigator.vibrate(n)};
+const sfx={roll:()=>{for(let i=0;i<6;i++)setTimeout(()=>tone(180+Math.random()*200,.04,'square',.1),i*65)},step:()=>tone(560+Math.random()*80,.05,'triangle',.25),cap:()=>{tone(320,.12,'sawtooth',.15);setTimeout(()=>tone(170,.25,'sawtooth',.15),110)},fin:()=>[660,880,1100].forEach((f,i)=>setTimeout(()=>tone(f,.15,'triangle',.3),i*110)),win:()=>[523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>tone(f,.3,'triangle',.3),i*150))};
+function music(on){clearInterval(mt);if(on){let i=0;const N=[262,330,392,440,392,330,294,349];mt=setInterval(()=>tone(N[i++%8],.35,'triangle',.08),450)}}
+/* ---------- graphics ---------- */
+const shade=(h,a)=>{const n=parseInt(h.slice(1),16),r=n>>16,g=n>>8&255,b=n&255,t=a<0?0:255,p=Math.abs(a);return`rgb(${Math.round(r+(t-r)*p)},${Math.round(g+(t-g)*p)},${Math.round(b+(t-b)*p)})`};
+function rrp(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function star(c,x,y,R,f){c.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?R*.45:R;c.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r)}c.closePath();c.fillStyle=f;c.fill()}
+function board(){const th=TH[theme],k=document.createElement('canvas');k.width=k.height=720;const c=k.getContext('2d'),u=48;
+ let g=c.createLinearGradient(0,0,720,720);g.addColorStop(0,shade(th.frame,.35));g.addColorStop(.5,th.frame);g.addColorStop(1,shade(th.frame,-.25));c.fillStyle=g;rrp(c,0,0,720,720,30);c.fill();
+ c.strokeStyle=th.trim;c.lineWidth=3;rrp(c,6,6,708,708,26);c.stroke();
+ c.save();rrp(c,13,13,694,694,18);c.clip();c.fillStyle=th.track;c.fillRect(0,0,720,720);
+ for(let i=0;i<4;i++){const x=YO[i][0]*u,y=YO[i][1]*u;g=c.createLinearGradient(x,y,x+6*u,y+6*u);g.addColorStop(0,shade(COL[i],.18));g.addColorStop(1,shade(COL[i],-.25));c.fillStyle=g;c.fillRect(x,y,6*u,6*u);
+  c.fillStyle=th.yard;rrp(c,x+.7*u,y+.7*u,4.6*u,4.6*u,26);c.fill();c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=4;c.stroke();
+  YC.forEach(([sx,sy])=>{const cx=(sx+YO[i][0]+.5)*u,cy=(sy+YO[i][1]+.5)*u;c.beginPath();c.arc(cx,cy,u*.44,0,7);c.fillStyle=th.well;c.fill();c.lineWidth=4;c.strokeStyle=COL[i];c.stroke();c.beginPath();c.arc(cx,cy,u*.3,0,7);c.strokeStyle=shade(COL[i],.5);c.lineWidth=2;c.stroke()})}
+ const cell=(x,y,f,ln)=>{rrp(c,x*u+2,y*u+2,u-4,u-4,9);c.fillStyle=f;c.fill();c.strokeStyle=ln||th.line;c.lineWidth=ln?3:1.5;c.stroke()};
+ T.forEach(([x,y])=>cell(x,y,th.track));
+ for(let i=0;i<4;i++){for(let q=1;q<=5;q++){const[x,y]=[[q,7],[7,q],[14-q,7],[7,14-q]][i];cell(x,y,shade(COL[i],.55),COL[i])}const[x,y]=T[START[i]];cell(x,y,shade(COL[i],.3),COL[i]);
+  const[ex,ey]=T[(START[i]+50)%52],d=[[1,0],[0,1],[-1,0],[0,-1]][i],cx=(ex+.5)*u,cy=(ey+.5)*u;c.fillStyle=COL[i];c.beginPath();c.moveTo(cx+d[0]*14,cy+d[1]*14);c.lineTo(cx-d[0]*8-d[1]*11,cy-d[1]*8+d[0]*11);c.lineTo(cx-d[0]*8+d[1]*11,cy-d[1]*8-d[0]*11);c.fill()}
+ SAFE.forEach(i=>star(c,(T[i][0]+.5)*u,(T[i][1]+.5)*u,u*.3,START.includes(i)?COL[START.indexOf(i)]:th.star));
+ const tri=(a,b,col)=>{g=c.createLinearGradient(7.5*u,7.5*u,(a[0]+b[0])/2*u,(a[1]+b[1])/2*u);g.addColorStop(0,shade(col,.5));g.addColorStop(1,col);c.fillStyle=g;c.beginPath();c.moveTo(7.5*u,7.5*u);c.lineTo(a[0]*u,a[1]*u);c.lineTo(b[0]*u,b[1]*u);c.closePath();c.fill();c.strokeStyle='#fff';c.lineWidth=2.5;c.stroke()};
+ tri([6,6],[9,6],COL[1]);tri([9,6],[9,9],COL[2]);tri([9,9],[6,9],COL[3]);tri([6,9],[6,6],COL[0]);
+ c.beginPath();c.arc(7.5*u,7.5*u,u*.3,0,7);c.fillStyle='#fff';c.fill();star(c,7.5*u,7.5*u,u*.24,th.star);c.restore();
+ g=c.createLinearGradient(0,0,720,720);g.addColorStop(0,'rgba(255,255,255,.16)');g.addColorStop(.5,'rgba(255,255,255,0)');c.fillStyle=g;rrp(c,13,13,694,694,18);c.fill();return k}
+function pawn(c,x,y,gy,r,col,can,t){c.save();c.lineJoin='round';
+ c.fillStyle='rgba(0,0,0,.38)';c.beginPath();c.ellipse(x,gy+r*.85,r*1,r*.36,0,0,7);c.fill();
+ const by=y+r*.8,hy=by-r*1.55,hr=r*.62;
+ const body=()=>{c.beginPath();c.moveTo(x-r,by);c.quadraticCurveTo(x-r*.62,by-r*.3,x-r*.34,by-r*1.2);c.lineTo(x+r*.34,by-r*1.2);c.quadraticCurveTo(x+r*.62,by-r*.3,x+r,by);c.ellipse(x,by,r,r*.36,0,0,Math.PI);c.closePath()};
+ const head=()=>{c.beginPath();c.arc(x,hy,hr,0,7)};
+ if(can){c.shadowColor='#fff';c.shadowBlur=16+8*Math.sin(t/120)}
+ c.strokeStyle='#fff';c.lineWidth=7;body();c.stroke();head();c.stroke();c.shadowBlur=0;
+ let g=c.createLinearGradient(x-r,0,x+r,0);g.addColorStop(0,shade(col,.45));g.addColorStop(.4,col);g.addColorStop(1,shade(col,-.4));c.fillStyle=g;body();c.fill();
+ c.fillStyle=shade(col,-.2);c.beginPath();c.ellipse(x,by,r,r*.36,0,0,7);c.fill();c.strokeStyle='rgba(255,255,255,.9)';c.lineWidth=2;c.beginPath();c.ellipse(x,by-r*1.15,r*.5,r*.16,0,0,7);c.stroke();
+ const h=c.createRadialGradient(x-hr*.35,hy-hr*.4,hr*.05,x,hy,hr*1.05);h.addColorStop(0,'#fff');h.addColorStop(.3,shade(col,.35));h.addColorStop(1,shade(col,-.35));c.fillStyle=h;head();c.fill();
+ c.strokeStyle='rgba(15,15,40,.8)';c.lineWidth=2;body();c.stroke();head();c.stroke();
+ if(can){c.strokeStyle='#ffe066';c.lineWidth=3;c.beginPath();c.arc(x,by-r*.6,r*2+2*Math.sin(t/150),0,7);c.stroke()}c.restore()}
+const fxBurst=([x,y],col)=>{for(let i=0;i<20;i++){const a=Math.random()*6.28,s=2+Math.random()*4;fx.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-1,g:8,l:.8,c:i%3?col:'#fff',r:3+Math.random()*4})}};
+const confetti=()=>{for(let i=0;i<110;i++)fx.push({x:Math.random()*14,y:-1-Math.random()*3,vx:(Math.random()-.5)*3,vy:2+Math.random()*4,g:2,l:3.5,c:COL[i%4],r:3+Math.random()*4})};
+function stepTok(d,dm){if(d.q.length){const[tx,ty]=d.q[0];if(!d.go){d.sx=d.x;d.sy=d.y;d.t=0;d.go=1}d.t+=dm/(d.fast?250:150);if(d.t>=1){d.x=tx;d.y=ty;d.q.shift();d.go=0;d.h=0;if(!d.fast)sfx.step()}else{d.x=d.sx+(tx-d.sx)*d.t;d.y=d.sy+(ty-d.sy)*d.t;d.h=Math.sin(d.t*Math.PI)*(d.fast?.9:.5)}}else d.fast=0}
+const pos=(s,k)=>cellOf(G.seats[s].color,G.tok[s][k],k);
+function draw(){requestAnimationFrame(draw);if(!G||!$('game').classList.contains('on'))return;if(BT!==theme){BC=board();BT=theme}
+ const c=cv.getContext('2d'),u=48,t=performance.now(),dm=Math.min(50,t-(draw.l||t));draw.l=t;c.clearRect(0,0,720,720);c.drawImage(BC,0,0);
+ if(!G.over){const col=G.seats[G.turn].color;c.save();c.shadowColor='#fff';c.shadowBlur=16+10*Math.sin(t/200);c.strokeStyle='#fff';c.lineWidth=5;rrp(c,YO[col][0]*u+14,YO[col][1]*u+14,6*u-28,6*u-28,24);c.stroke();c.restore()}
+ const items=[];G.tok.forEach((ts,s)=>ts.forEach((p,k)=>{const d=disp[s]&&disp[s][k];if(d){stepTok(d,dm);items.push({s,k,d})}}));
+ const grp={};items.forEach(i=>{const key=Math.round(i.d.x*4)+','+Math.round(i.d.y*4);(grp[key]=grp[key]||[]).push(i)});Object.values(grp).forEach(g=>g.forEach((i,n)=>{i.n=g.length;i.i=n}));
+ items.sort((a,b)=>(a.d.q.length?1:0)-(b.d.q.length?1:0)||a.d.y-b.d.y);
+ items.forEach(i=>{const col=COL[G.seats[i.s].color],can=!G.over&&G.turn===G.mine&&G.turn===i.s&&G.phase==='move'&&G.mv.includes(i.k),m=i.n>1,sc=m?.74:1,ox=m?((i.i%2)-.5)*.4:0,oy=m?(((i.i>>1)%2)-.5)*.3:0,gy=(i.d.y+.5+oy)*u;
+  pawn(c,(i.d.x+.5+ox)*u,gy-i.d.h*u,gy,.26*u*sc,col,can,t)});
+ fx=fx.filter(p=>(p.l-=dm/1e3)>0);fx.forEach(p=>{p.x+=p.vx*dm/1e3;p.y+=p.vy*dm/1e3;p.vy+=p.g*dm/1e3;c.globalAlpha=Math.min(1,p.l*2);c.fillStyle=p.c;c.beginPath();c.arc((p.x+.5)*u,(p.y+.5)*u,p.r,0,7);c.fill()});c.globalAlpha=1}
+const FACE={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+function setDice(v){document.querySelectorAll('#dice b').forEach((b,i)=>b.style.opacity=(FACE[v]||[]).includes(i)?1:0)}
+function rollAnim(v){clearInterval(dt);let n=0;$('dice').classList.add('roll');dt=setInterval(()=>{setDice(1+Math.floor(Math.random()*6));if(++n>7){clearInterval(dt);$('dice').classList.remove('roll');setDice(v)}},65)}
+setInterval(()=>{if(G&&!G.over){const s=Math.floor((Date.now()-tstart)/1e3);$('tm').textContent='⏱ '+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}},1000);
+function game(m){const first=!G;G=m;if(first){disp=[];fx=[];prevTok=null;$('chat').innerHTML='';tstart=Date.now();setDice(0)}show('game');
+ m.tok.forEach((ts,s)=>ts.forEach((b,k)=>{const col=m.seats[s].color,tgt=cellOf(col,b,k);disp[s]=disp[s]||[];const d=disp[s][k];if(!d){disp[s][k]={x:tgt[0],y:tgt[1],q:[],h:0};return}
+  const a=prevTok?prevTok[s][k]:b;if(a===b)return;if(b>a){for(let p=a+1;p<=b;p++)d.q.push(cellOf(col,p,k))}else{fxBurst(cellOf(col,a,k),COL[col]);d.q=[tgt];d.fast=1;d.go=0}}));
+ prevTok=JSON.parse(JSON.stringify(m.tok));
+ const myPid=gm==='L'?P.pid:gm==='P'?pp.pid:(om&&om.pid);G.mine=room&&room.local?m.turn:(room?room.seats.findIndex(s=>s.pid===myPid):-1);
+ if(m.bet){if(m.ev==='start'&&m.id!==stkId){stkId=m.id;addC(-m.bet,'Bet placed');refreshHome();updCoins();toast('🪙 '+m.bet+' bet placed')}
+  if(m.over&&m.id!==payId){payId=m.id;const a=(m.payout&&m.payout[myPid])||0;if(a){addC(a,'Match prize');P.hw=Math.max(P.hw,a);refreshHome();updCoins()}}}
+ if(m.ev==='start')LS.lm=m.id;if(m.over&&m.id!==statId&&gm==='P'&&!pp.host){statId=m.id;endStat(m.winner===G.mine,true)}
+ $('pl').innerHTML=m.seats.map((s,i)=>`<div class="${i===m.turn&&!m.over?'t':''}" style="background:${COL[s.color]}55">${s.avatar}<br>${s.name}<br>🏠 ${m.tok[i].filter(p=>p===56).length}/4</div>`).join('');
+ const my=m.turn===G.mine&&!m.over,cs=m.seats[m.turn];$('dice').disabled=!(my&&m.phase==='roll');$('dice').style.setProperty('--dc',COL[cs.color]);
+ $('st').textContent=m.over?`🏆 ${m.seats[m.winner].name} wins!`:my?(m.phase==='roll'?(room&&room.local?cs.name+': roll the dice':'Your turn: roll the dice'):'Tap a token to move'):cs.name+"'s turn";
+ if(m.ev==='roll'){rollAnim(m.dice);sfx.roll();if(m.dice===6)vib(40)}else if(m.dice)setDice(m.dice);
+ if(m.ev==='cap'){sfx.cap();vib([60,40,60])}else if(m.ev==='fin')sfx.fin();
+ if(m.over){$('win').style.display='flex';$('win').innerHTML=`<div style="font-size:64px">🏆</div><b style="font-size:24px">${m.seats[m.winner].name} wins!</b>${betLine(m,myPid)}<button onclick="leaveMatch()">Back to Menu</button>`;confetti();sfx.win()}else $('win').style.display='none';
+ if(my&&m.phase==='move'&&m.mv.length===1&&opt.auto)setTimeout(()=>{if(G===m)S({t:'move',k:m.mv[0]})},m.ev==='roll'?900:400)}
+$('cv').onclick=e=>{if(!G||G.over||G.turn!==G.mine||G.phase!=='move')return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*15,y=(e.clientY-r.top)/r.height*15;let b=null,bd=1.3;
+ for(const k of G.mv){const[c,d]=pos(G.turn,k),q=Math.hypot(c+.5-x,d+.3-y);if(q<bd){bd=q;b=k}}if(b!==null)S({t:'move',k:b})};
+/* ---------- local engine (vs computer / same phone) ---------- */
+/* ===== ACCOUNT SYSTEM START ===== */
+let ACC=null,LSOK=false,axF=0,axL=0,axRid=null;try{LSOK=LS===localStorage}catch(e){}
+const RIDRE=/^LD-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/,UNRE=/^[A-Za-z0-9_]{3,16}$/;
+/* SHA-256 (pure JS, works on file:// and non-secure pages) */
+const SK=[],SH=[];{let n=2;for(let c=0;c<64;n++){let q=1;for(let d=2;d*d<=n;d++)if(n%d===0){q=0;break}if(q){if(c<8)SH[c]=(Math.pow(n,.5)%1)*4294967296|0;SK[c++]=(Math.pow(n,1/3)%1)*4294967296|0}}}
+function sha(msg){const b=unescape(encodeURIComponent(msg)),l=b.length,N=(((l+8)>>6)+1)*16,w=new Array(N).fill(0);
+ for(let i=0;i<l;i++)w[i>>2]|=b.charCodeAt(i)<<(24-(i%4)*8);w[l>>2]|=0x80<<(24-(l%4)*8);w[N-1]=l*8;let h=SH.slice();
+ for(let j=0;j<N;j+=16){const x=w.slice(j,j+16);
+  for(let i=16;i<64;i++){const a=x[i-15],c=x[i-2];x[i]=(x[i-16]+(((a>>>7)|(a<<25))^((a>>>18)|(a<<14))^(a>>>3))+x[i-7]+(((c>>>17)|(c<<15))^((c>>>19)|(c<<13))^(c>>>10)))|0}
+  let[a,b2,c,d,e,f,g,hh]=h;
+  for(let i=0;i<64;i++){const t1=(hh+(((e>>>6)|(e<<26))^((e>>>11)|(e<<21))^((e>>>25)|(e<<7)))+((e&f)^(~e&g))+SK[i]+x[i])|0,t2=((((a>>>2)|(a<<30))^((a>>>13)|(a<<19))^((a>>>22)|(a<<10)))+((a&b2)^(a&c)^(b2&c)))|0;hh=g;g=f;f=e;e=(d+t1)|0;d=c;c=b2;b2=a;a=(t1+t2)|0}
+  h=[h[0]+a|0,h[1]+b2|0,h[2]+c|0,h[3]+d|0,h[4]+e|0,h[5]+f|0,h[6]+g|0,h[7]+hh|0]}
+ return h.map(v=>(v>>>0).toString(16).padStart(8,'0')).join('')}
+function axHash(pw,salt){let h=sha(salt+':'+pw);for(let i=0;i<2000;i++)h=sha(h+salt+pw);return h}
+function axRand(n){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',a=new Uint32Array(n);try{crypto.getRandomValues(a)}catch(e){for(let i=0;i<n;i++)a[i]=Math.random()*4294967296}return Array.from(a,v=>A[v%32]).join('')}
+const axRcn=s=>String(s||'').toUpperCase().replace(/[^A-Z2-9]/g,'');
+/* storage */
+function accAll(){try{const r=LS.accts;if(!r)return{};const o=JSON.parse(r);if(o&&typeof o==='object')return o}catch(e){}if(!LS.accts_bad)LS.accts_bad=LS.accts;return{}}
+function accPut(A){try{LS.accts=JSON.stringify(A);return true}catch(e){return false}}
+function accSave(){if(!ACC)return;const A=accAll(),a=A[ACC.rid];if(!a)return;a.data=P;a.upd=Date.now();if(!accPut(A)&&!accSave.w){accSave.w=1;toast('Could not save progress. Storage may be full.')}}
+function axNorm(d){d=d&&typeof d==='object'?d:{};const D={pid:'LOCAL',name:'Player',avatar:'😀',coins:500,xp:0,matches:0,wins:0,streak:0,best:0,daily:''};
+ if(d.coins===100&&!d.matches&&!d.xp&&!d.daily&&!d.v2)d.coins=500;for(const k in D)if(d[k]===undefined||d[k]===null)d[k]=D[k];d.pid='LOCAL';d.v2=1;
+ if(!d.dr||typeof d.dr!=='object')d.dr={cnt:0,last:d.daily||''};if(!Array.isArray(d.hist))d.hist=[];if(!d.ms||typeof d.ms!=='object')d.ms={};if(!Array.isArray(d.mh))d.mh=[];d.hw=+d.hw||0;if(!Array.isArray(d.friends))d.friends=[];return d}
+function axClean(d){const o=axNorm(JSON.parse(JSON.stringify(d)));['coins','xp','matches','wins','streak','best','hw'].forEach(k=>{o[k]=Math.max(0,Math.floor(+o[k])||0)});o.name=String(o.name).replace(/[<>]/g,'').slice(0,16)||'Player';o.avatar=String(o.avatar).slice(0,4);return o}
+function accBoot(){const r=LS.sess;if(!r)return null;const a=accAll()[r];if(!a){delete LS.sess;return null}ACC={rid:a.rid,user:a.user};a.data=axNorm(a.data);return a.data}
+function axFind(id){id=String(id||'').trim();if(!id)return null;const A=accAll(),U=id.toUpperCase();if(RIDRE.test(U))return A[U]||null;const k=id.toLowerCase();for(const r in A)if(A[r].uk===k)return A[r];return null}
+const axThr=()=>{const w=Math.ceil((axL-Date.now())/1000);return w>0?'Too many wrong attempts. Try again in '+w+' seconds.':''};
+const axFail=m=>{if(++axF>=5){axF=0;axL=Date.now()+30000}return{err:m}};
+/* core logic */
+function axRegister(name,user,pw,pw2){name=String(name||'').replace(/[<>]/g,'').trim().slice(0,16);user=String(user||'').trim();pw=String(pw||'');pw2=String(pw2||'');
+ if(!name)return{err:'Enter your Player Name.'};if(!UNRE.test(user))return{err:'Username must be 3 to 16 characters: letters, numbers or underscore only.'};
+ if(pw.length<6)return{err:'Password must be at least 6 characters.'};if(pw!==pw2)return{err:'Password and Confirm Password do not match.'};
+ const A=accAll();if(Object.values(A).some(a=>a.uk===user.toLowerCase()))return{err:'This username is already taken. Choose another one.'};
+ let rid;do{rid='LD-'+axRand(4)+'-'+axRand(4)}while(A[rid]);
+ const rc=axRand(4)+'-'+axRand(4)+'-'+axRand(4),salt=axRand(16),rs=axRand(16);let d=null,ad=false;
+ if(!LS.lpc){try{const l=JSON.parse(LS.lp||'null');if(l&&typeof l==='object'){d=l;ad=true}}catch(e){}}
+ d=axNorm(d||{});d.name=name;ad=ad&&(d.matches>0||d.xp>0||d.coins!==500);
+ A[rid]={rid,user,uk:user.toLowerCase(),salt,hash:axHash(pw,salt),rsalt:rs,rhash:axHash(axRcn(rc),rs),created:Date.now(),data:d};
+ if(!accPut(A))return{err:'Could not save the account on this device. Storage may be full or blocked.'};
+ try{LS.lpc='1'}catch(e){}return{ok:1,rid,user,name,rc,adopted:ad}}
+function axLogin(id,pw){id=String(id||'').trim();pw=String(pw||'');if(!id||!pw)return{err:'Enter your Username or Registration ID and your Password.'};
+ const t=axThr();if(t)return{err:t};const a=axFind(id);
+ if(!a)return axFail('Account not found. Check your Username or Registration ID, or tap Sign Up to create an account.');
+ if(axHash(pw,a.salt)!==a.hash)return axFail('Wrong password. Try again, or use Forgot password.');axF=0;return{ok:1,a}}
+function axReset(id,code,pw,pw2){pw=String(pw||'');const t=axThr();if(t)return{err:t};const a=axFind(id);if(!a)return{err:'Account not found on this device.'};
+ if(pw.length<6)return{err:'New password must be at least 6 characters.'};if(pw!==String(pw2||''))return{err:'Passwords do not match.'};
+ if(axHash(axRcn(code),a.rsalt)!==a.rhash)return axFail('Wrong Recovery Code.');
+ const A=accAll(),x=A[a.rid];if(!x)return{err:'Account not found on this device.'};const rc=axRand(4)+'-'+axRand(4)+'-'+axRand(4);
+ x.salt=axRand(16);x.hash=axHash(pw,x.salt);x.rsalt=axRand(16);x.rhash=axHash(axRcn(rc),x.rsalt);if(!accPut(A))return{err:'Could not save. Storage may be full or blocked.'};axF=0;return{ok:1,rc,user:x.user,rid:x.rid}}
+function axExport(){accSave();const a=accAll()[ACC.rid];return'LUDO1.'+btoa(unescape(encodeURIComponent(JSON.stringify({v:1,t:Date.now(),a}))))}
+function axImport(code,force){let o;try{code=String(code||'').trim().replace(/\s+/g,'');if(code.slice(0,6)!=='LUDO1.')throw 0;o=JSON.parse(decodeURIComponent(escape(atob(code.slice(6)))))}catch(e){return{err:'This is not a valid Ludo backup code.'}}
+ const a=o&&o.a;if(!a||!RIDRE.test(String(a.rid))||!UNRE.test(String(a.user))||typeof a.salt!=='string'||typeof a.rsalt!=='string'||a.salt.length>64||a.rsalt.length>64||!/^[0-9a-f]{64}$/.test(String(a.hash))||!/^[0-9a-f]{64}$/.test(String(a.rhash))||!a.data||typeof a.data!=='object')return{err:'The backup code is damaged or incomplete.'};
+ const r={rid:a.rid,user:a.user,uk:a.user.toLowerCase(),salt:a.salt,hash:a.hash,rsalt:a.rsalt,rhash:a.rhash,created:+a.created||Date.now(),data:axClean(a.data)},A=accAll();
+ if(Object.values(A).some(x=>x.uk===r.uk&&x.rid!==r.rid))return{err:'The username "'+r.user+'" is already used by a different account on this device.'};
+ const ex=A[r.rid];if(ex&&!force)return{conf:1,old:ex,nw:r};A[r.rid]=r;if(!accPut(A))return{err:'Could not save. Storage may be full or blocked.'};return{ok:1,r}}
+/* UI */
+const axKey=(e,f)=>{if(e.key==='Enter'){e.preventDefault();f()}};
+const axLv=d=>Math.floor(((d&&d.xp)||0)/100)+1;
+function axTab(t){['login','signup','rec','res'].forEach(k=>$('ax_p_'+k).style.display=k===t?'block':'none');$('ax_tabs').style.display=t==='res'?'none':'flex';
+ $('ax_t_login').classList.toggle('sel',t==='login');$('ax_t_signup').classList.toggle('sel',t==='signup');document.querySelectorAll('.axe').forEach(e=>e.textContent='');
+ if(t==='rec'){axRid=null;$('ax_rf').innerHTML='';axDevList()}}
+function axShowAuth(){show('authscr');$('ax_warn').style.display=LSOK?'none':'block';axTab(Object.keys(accAll()).length?'login':'signup');window.scrollTo(0,0)}
+function axRes(h){$('ax_p_res').innerHTML=h;axTab('res');window.scrollTo(0,0)}
+function axToLogin(u){axTab('login');$('ax_lu').value=u||'';$('ax_lp').value='';setTimeout(()=>$('ax_lp').focus(),50)}
+function axCodeBox(rc){return`<div class="card betinfo"><small>RECOVERY CODE (shown only once)</small><div class="big" style="letter-spacing:2px;margin:6px 0">${rc}</div><button class="g" onclick="axCopy('${rc}')">📋 Copy code</button></div>`}
+function axDoSignup(){const r=axRegister($('ax_sn').value,$('ax_su').value,$('ax_sp').value,$('ax_sc').value);if(r.err){$('ax_se').textContent=r.err;return}
+ ['ax_sn','ax_su','ax_sp','ax_sc'].forEach(i=>$(i).value='');
+ axRes(`<h3 class="won">✅ Account created!</h3><div class="f"><span>Player Name</span><b>${esc(r.name)}</b></div><div class="f"><span>Username</span><b>${r.user}</b></div><div class="f"><span>Registration ID</span><b>${r.rid}</b></div>${r.adopted?'<div class="axn">Your existing progress on this phone was linked to this account.</div>':''}${axCodeBox(r.rc)}<div class="axn">Save your Registration ID and Recovery Code. You need the Recovery Code if you forget your password. Make a Backup in Settings to move to another phone.</div><button style="width:100%" onclick="axToLogin('${r.user}')">Continue to Login</button>`)}
+function axDoLogin(){const r=axLogin($('ax_lu').value,$('ax_lp').value);if(r.err){$('ax_le').textContent=r.err;return}$('ax_lp').value='';axEnter(r.a,$('ax_keep').checked)}
+function axEnter(a,keep){const A=accAll(),x=A[a.rid];if(!x)return;x.data=axNorm(x.data);x.last=Date.now();accPut(A);P=x.data;ACC={rid:x.rid,user:x.user};
+ try{if(keep)LS.sess=x.rid;else delete LS.sess}catch(e){}$('ax_lu').value='';homeUI();show('home');toast('Welcome back, '+P.name+'!');if(pend&&location.protocol.startsWith('http'))goOnline()}
+function axRecFind(){const e=$('ax_re');e.textContent='';const a=axFind($('ax_ri').value);
+ if(!a){axRid=null;$('ax_rf').innerHTML='';e.textContent='No account found with that Username or Registration ID on this device. See "Accounts saved on this device" below, or restore from a Backup Code.';return}
+ axRid=a.rid;const d=a.data||{};
+ $('ax_rf').innerHTML=`<div class="card betinfo" style="margin:8px 0">✅ Account found<br><b>${esc(d.avatar||'😀')} ${esc(d.name||'')}</b> (@${a.user})<br><small>${a.rid} · Level ${axLv(d)} · 🪙 ${d.coins||0}</small></div><input id="ax_rc" placeholder="Recovery Code (XXXX-XXXX-XXXX)" autocapitalize="characters" spellcheck="false"><input id="ax_rp" type="password" placeholder="New password (6+ characters)" autocomplete="new-password"><input id="ax_rq" type="password" placeholder="Confirm new password" autocomplete="new-password" onkeydown="axKey(event,axDoReset)"><button style="width:100%" onclick="axDoReset()">Reset Password</button><div class="axn">Your coins, XP and progress are kept. Only the password changes.</div>`}
+function axDoReset(){if(!axRid)return;const r=axReset(axRid,$('ax_rc').value,$('ax_rp').value,$('ax_rq').value);if(r.err){$('ax_re').textContent=r.err;return}
+ axRes(`<h3 class="won">✅ Password changed</h3><div class="f"><span>Username</span><b>${r.user}</b></div><div class="f"><span>Registration ID</span><b>${r.rid}</b></div><div class="axn">Your old account and all its saved data are unchanged. The old Recovery Code no longer works. Save the new one:</div>${axCodeBox(r.rc)}<button style="width:100%" onclick="axToLogin('${r.user}')">Continue to Login</button>`)}
+function axDoRestore(force){const e=$('ax_be');e.textContent='';const r=axImport($('ax_bk').value,force);if(r.err){e.textContent=r.err;return}
+ if(r.conf){const o=r.old.data||{},n=r.nw.data;ask('Account '+r.nw.rid+' already exists on this device (Level '+axLv(o)+', 🪙 '+(o.coins||0)+'). Replace it with the backup (Level '+axLv(n)+', 🪙 '+n.coins+')?',{ok:'Replace',danger:1,cb:()=>axDoRestore(true)});return}
+ $('ax_bk').value='';axRes(`<h3 class="won">✅ Account restored</h3><div class="f"><span>Username</span><b>${r.r.user}</b></div><div class="f"><span>Registration ID</span><b>${r.r.rid}</b></div><div class="f"><span>Level / Coins</span><b>${axLv(r.r.data)} · 🪙 ${r.r.data.coins}</b></div><div class="axn">Log in with your username and your password to continue.</div><button style="width:100%" onclick="axToLogin('${r.r.user}')">Continue to Login</button>`)}
+function axDevList(){$('ax_dl').innerHTML=Object.values(accAll()).map(a=>`<div class="f"><span>${esc((a.data&&a.data.avatar)||'😀')} ${esc((a.data&&a.data.name)||'')}<br><small>@${esc(a.user)} · ${esc(a.rid)}</small></span><button class="g" onclick="axPick('${esc(a.rid)}')">Select</button></div>`).join('')||'<small>No accounts saved on this device.</small>'}
+function axPick(r){$('ax_ri').value=r;axRecFind()}
+function axSetUI(){const e=$('ax_set');if(!e||!ACC)return;e.innerHTML=`<div class="f"><span>👤 <b>${esc(ACC.user)}</b><br><small>Registration ID: ${ACC.rid}</small></span></div><div class="row"><button class="g" onclick="axBackup()">💾 Backup</button><button class="g" onclick="axLogoutAsk()">🚪 Log Out</button></div>`}
+function axBackup(){if(!ACC)return;$('ax_bt').value=axExport();show('axbk')}
+function axLegacyCopy(t){try{const e=document.createElement('textarea');e.value=t;e.style.position='fixed';e.style.opacity=0;document.body.appendChild(e);e.select();const ok=document.execCommand('copy');e.remove();toast(ok?'Copied!':'Copy failed. Select the text and copy it.')}catch(x){toast('Copy failed. Select the text and copy it.')}}
+function axCopy(t){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Copied!'),()=>axLegacyCopy(t))}
+function axDl(){try{const b=new Blob([$('ax_bt').value],{type:'text/plain'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='ludo-backup-'+ACC.user+'.txt';document.body.appendChild(a);a.click();a.remove();toast('Backup file saved')}catch(e){toast('Download not supported. Use Copy.')}}
+function axLogoutAsk(){ask('Log out of '+ACC.user+'? Your progress is saved in your account.',{ok:'Log Out',cb:axLogout})}
+function axLogout(){accSave();ACC=null;try{delete LS.sess}catch(e){}P=axNorm({});G=null;room=null;gm=null;$('ax_lu').value='';$('ax_lp').value='';axShowAuth()}
+function axResetProg(){if(!ACC)return;const n=P.name,a=P.avatar;P=axNorm({name:n,avatar:a});sv();homeUI();show('home');toast('Progress reset')}
+function axInit(){addEventListener('pagehide',accSave);document.addEventListener('visibilitychange',()=>{if(document.hidden)accSave()});
+ if(ACC){sv();homeUI();show('home');if(pend&&location.protocol.startsWith('http'))goOnline()}else axShowAuth()}
+/* ===== ACCOUNT SYSTEM END ===== */
+const DL=window.LUDO_DELAY||900;let P=accBoot()||JSON.parse(LS.lp||'null')||{pid:'LOCAL',name:'Player',avatar:'😀',coins:500,xp:0,matches:0,wins:0,streak:0,best:0,daily:''};if(P.coins===100&&!P.matches&&!P.xp&&!P.daily&&!P.v2)P.coins=500;P.v2=1;
+const sv=()=>{accSave()},emit=o=>{setTimeout(()=>{mode=pp.host?'P':'L';on(JSON.parse(JSON.stringify(o)))},0);if(pp.host&&o.t!=='me'&&o.t!=='left')for(const c of Object.values(pp.conns)){try{c.send(o)}catch(e){}}};
+const meMsg=()=>({t:'me',pid:P.pid,name:P.name,avatar:P.avatar,coins:P.coins,xp:P.xp,level:Math.floor(P.xp/100)+1,matches:P.matches,wins:P.wins,best:P.best,guest:false,daily:dAvail(),friends:[],reqs:[]});
+let LG=null,LT=null;const ab=(c,p)=>(START[c]+p)%52;
+const lmov=()=>{const o=[];for(let t=0;t<4;t++){const p=LG.tok[LG.turn][t];if(p<0?LG.dice===6:(p<56&&p+LG.dice<=56))o.push(t)}return o};
+function lvic(s,np){const v=[];if(np>50)return v;const a=ab(LG.seats[s].color,np);if(SAFE.includes(a))return v;LG.seats.forEach((o,i)=>{if(i!==s)LG.tok[i].forEach((q,k)=>{if(q>=0&&q<=50&&ab(o.color,q)===a)v.push([i,k])})});return v}
+const lstate=ev=>({t:'g',ev,tok:LG.tok,turn:LG.turn,dice:LG.dice,phase:LG.phase,mv:LG.mv,over:LG.over,winner:LG.winner,seats:LG.seats,id:LG.id,bet:LG.bet||0,pot:LG.pot||0,payout:LG.payout||null});
+function settle(w,split){if(LG.rb){const x=LG.seats[w];LG.payout=x.paid&&!x.left?{[x.pid]:LG.vpot}:{};return}const paid=LG.seats.filter(s=>s.paid),pot=LG.bet*paid.length,act=paid.filter(s=>!s.left),ws=LG.seats[w],pay={};
+ if(!split&&ws.paid&&!ws.left)pay[ws.pid]=pot;else if(act.length){const e=Math.floor(pot/act.length);act.forEach(s=>pay[s.pid]=e);pay[act[0].pid]+=pot-e*act.length}LG.payout=pay}
+function lforfeit(i){const s=LG.seats[i];s.left=true;s.bot=true;s.name+=' (left)';const act=LG.seats.filter(x=>x.paid&&!x.left);
+ if(act.length>1)return false;LG.winner=act.length?LG.seats.indexOf(act[0]):i;LG.over=true;clearTimeout(LT);settle(LG.winner);emit(lstate('over'));return true}
+function lpush(ev){clearTimeout(LT);emit(lstate(ev));if(!LG.over&&LG.seats[LG.turn].bot)LT=setTimeout(lauto,DL)}
+function lstart(seats,local,p2p,bet,diff){const cols=seats.length===2?[0,2]:[0,1,2,3];seats.forEach((s,i)=>s.color=cols[i]);
+ LG={seats,tok:seats.map(()=>[-1,-1,-1,-1]),turn:0,dice:null,phase:'roll',sixes:0,mv:[],winner:null,over:false,local,p2p,id:Date.now()+'-'+Math.random(),bet:bet||0,pot:0,diff:diff||'normal'};if(bet){seats.forEach(s=>{if(!s.bot)s.paid=true});LG.pot=bet*seats.filter(s=>s.paid).length;if(!p2p&&!local){LG.rb=1;LG.vpot=bet*seats.length;LG.pot=LG.vpot}}emit({t:'room',code:p2p?pp.code:'LOCAL',state:'play',local,host:p2p?'P0':P.pid,size:seats.length,bet:bet||0,seats:seats.map(s=>({...s}))});lpush('start')}
+function lroll(){LG.dice=Math.floor(Math.random()*6)+1;LG.sixes=LG.dice===6?LG.sixes+1:0;LG.mv=LG.sixes===3?[]:lmov();
+ if(!LG.mv.length){LG.phase='wait';LG.sixes=0;emit(lstate('roll'));clearTimeout(LT);LT=setTimeout(lpass,DL);return}LG.phase='move';lpush('roll')}
+function lpass(){if(!LG)return;LG.turn=(LG.turn+1)%LG.seats.length;LG.dice=null;LG.mv=[];LG.phase='roll';LG.sixes=0;lpush('turn')}
+function lmove(t){const s=LG.turn,p=LG.tok[s][t],np=p<0?0:p+LG.dice,v=lvic(s,np);LG.tok[s][t]=np;v.forEach(([i,k])=>LG.tok[i][k]=-1);
+ if(LG.tok[s].every(x=>x===56)){LG.winner=s;LG.over=true;if(!LG.local)endStat(s===0);if(LG.bet)settle(s);emit(lstate('over'));return}
+ const bonus=LG.dice===6||v.length||np===56;LG.dice=null;LG.mv=[];LG.phase='roll';if(!bonus){LG.turn=(s+1)%LG.seats.length;LG.sixes=0}lpush(v.length?'cap':np===56?'fin':'move')}
+function lauto(){if(!LG||LG.over)return;if(LG.phase==='roll')return lroll();const s=LG.turn,d=LG.diff||'normal';if(d==='easy'&&Math.random()<.6)return lmove(LG.mv[Math.floor(Math.random()*LG.mv.length)]);
+ let b=LG.mv[0],bs=-1e9;for(const t of LG.mv){const p=LG.tok[s][t],np=p<0?0:p+LG.dice,a=np>50?-1:ab(LG.seats[s].color,np),safe=a<0||SAFE.includes(a);let sc=(np===56?100:0)+(lvic(s,np).length?60:0)+(p<0?30:0)+np+(safe?5:0);
+  if(d==='hard'&&!safe&&LG.seats.some((o,i)=>i!==s&&LG.tok[i].some(q=>q>=0&&q<=50&&[1,2,3,4,5,6].some(x=>(ab(o.color,q)+x)%52===a))))sc-=25;if(sc>bs){bs=sc;b=t}}lmove(b)}
+function lhandle(m){switch(m.t){
+ case'practice':if(m.bet&&P.coins<m.bet){toast('Not enough coins');break}lstart([{name:P.name,avatar:P.avatar,bot:false,pid:P.pid},...Array.from({length:m.bots},(_,i)=>({name:'Bot '+(i+1),avatar:'🤖',bot:true,pid:null}))],false,false,m.bet||0,m.diff);break;
+ case'local':lstart(Array.from({length:m.n},(_,i)=>({name:'Player '+(i+1),avatar:['🦁','🐯','🐼','🦊'][i],bot:false,pid:null})),true);break;
+ case'roll':if(LG&&!LG.over&&LG.phase==='roll'&&!LG.seats[LG.turn].bot)lroll();break;
+ case'move':if(LG&&!LG.over&&LG.phase==='move'&&LG.mv.includes(m.k)&&!LG.seats[LG.turn].bot)lmove(m.k);break;
+ case'leave':clearTimeout(LT);if(LG&&!LG.over&&LG.rb)endStat(false);LG=null;emit({t:'left'});break;
+ case'chat':emit({t:'chat',n:P.name,m:m.m});break;
+ case'ldaily':openDaily();break;
+ case'lrename':P.name=String(m.n).slice(0,16)||P.name;sv();emit(meMsg());break;
+ case'lavatar':P.avatar=m.a;sv();emit(meMsg());break}}
+/* ---------- instant online (peer-to-peer via PeerJS, host runs the game) ---------- */
+function pReset(){try{pp.peer&&pp.peer.destroy()}catch(e){}clearTimeout(LT);LG=null;pp.host=false;pp.peer=null;pp.conn=null;pp.conns={};pp.seats=[];pp.nextId=1;pp.intentional=false;pp.pid='';pp.bet=0}
+function p2pHost(size){if(!window.Peer)return toast('PeerJS failed to load. Check your internet.');if(!bet)return toast('You need at least 100 coins to play online');if(P.coins<bet)return toast('Not enough coins for this bet');pReset();pp.host=true;pp.size=size;pp.bet=bet;pp.pid='P0';
+ const go=()=>{pp.code=String(Math.floor(1e5+Math.random()*9e5));const pr=new Peer('ludo-'+pp.code);pp.peer=pr;
+  pr.on('open',()=>{pp.seats=[{name:P.name,avatar:P.avatar,bot:false,pid:'P0'}];pRoomMsg()});pr.on('connection',pAccept);
+  pr.on('error',e=>{if(e.type==='unavailable-id'){try{pr.destroy()}catch(x){}return go()}toast('Network problem: '+(e.type||'error'))})};go()}
+function pRoomMsg(){emit({t:'room',code:pp.code,state:'lobby',size:pp.size,host:'P0',p2p:true,bet:pp.bet,seats:pp.seats.map((s,i)=>({...s,ready:true,color:i}))})}
+function pFull(){if(pp.seats.length===pp.size&&!LG){emit({t:'toast',m:'Room full! Starting in 3 seconds...'});setTimeout(()=>{if(!LG&&pp.host&&pp.seats.length===pp.size)pStart()},3000)}}
+function pStart(manual){if(LG||!pp.host)return;if(pp.seats.length<2){if(manual)toast('Need at least 2 players');return}if(pp.bet&&P.coins<pp.bet){toast('You need '+pp.bet+' coins to start this match');return}lstart(pp.seats.map(s=>({...s})),false,true,pp.bet)}
+function pBot(){if(pp.bet){toast('Bots are not allowed in bet matches');return}if(LG||pp.seats.length>=pp.size)return;const n=pp.seats.length;pp.seats.push({name:'Bot '+n,avatar:'🤖',bot:true,pid:'B'+n});pRoomMsg();pFull()}
+function phandle(i,m){if(LG&&!LG.over&&LG.turn===i)lhandle(m)}
+function pAccept(c){let pid=null;
+ c.on('data',d=>{if(!d||typeof d!=='object')return;
+  if(d.t==='hello'&&!pid){if(LG||pp.seats.length>=pp.size){c.send({t:'err',m:'Room is full or already started'});setTimeout(()=>c.close(),300);return}
+   if(pp.bet&&!(Number(d.coins)>=pp.bet)){c.send({t:'err',m:'You need '+pp.bet+' coins to join this room'});setTimeout(()=>c.close(),300);return}
+   pid='P'+pp.nextId++;pp.conns[pid]=c;pp.seats.push({name:String(d.name||'Player').slice(0,16),avatar:String(d.avatar||'😀').slice(0,4),bot:false,pid});c.send({t:'you',pid});pRoomMsg();pFull()}
+  else if(pid){if(d.t==='roll'||d.t==='move'){const i=LG?LG.seats.findIndex(s=>s.pid===pid):-1;if(i>=0)phandle(i,d)}else if(d.t==='chat'){const s=pp.seats.find(s=>s.pid===pid);emit({t:'chat',n:s?s.name:'?',m:String(d.m).slice(0,20)})}}});
+ c.on('close',()=>{if(!pid)return;delete pp.conns[pid];
+  if(LG&&!LG.over){const i=LG.seats.findIndex(s=>s.pid===pid);if(i>=0){
+   if(LG.bet){if(lforfeit(i))return;emit({t:'toast',m:LG.seats[i].name+' lost the bet. A bot takes over'})}
+   else{LG.seats[i].bot=true;LG.seats[i].name+=' (bot)';emit({t:'toast',m:LG.seats[i].name+' left, a bot takes over'})}
+   if(LG.turn===i){clearTimeout(LT);LT=setTimeout(lauto,DL)}emit(lstate('turn'))}}
+  else if(!LG){pp.seats=pp.seats.filter(s=>s.pid!==pid);pRoomMsg()}})}
+function pRoute(o){if(pp.host){switch(o.t){case'roll':case'move':return phandle(0,o);case'chat':return emit({t:'chat',n:P.name,m:o.m});case'leave':return pClose();case'addbot':return pBot();case'start':return pStart(true)}}
+ else{if(o.t==='leave')return pLeaveClient();if(['roll','move','chat'].includes(o.t)){if(pp.conn&&pp.conn.open)pp.conn.send(o)}else if(o.t==='start'||o.t==='addbot')toast('Only the host can do that')}}
+function pClose(){let fo=false;
+ if(LG&&!LG.over&&LG.bet){fo=true;const hi=LG.seats.findIndex(s=>s.pid==='P0');LG.seats[hi].left=true;const act=LG.seats.filter(s=>s.paid&&!s.left);LG.winner=act.length?LG.seats.indexOf(act[0]):hi;LG.over=true;clearTimeout(LT);settle(LG.winner,true);const st=JSON.parse(JSON.stringify(lstate('over')));Object.values(pp.conns).forEach(c=>{try{c.send(st)}catch(e){}})}
+ Object.entries(pp.conns).forEach(([pid,c])=>{try{const a=fo&&LG.payout&&LG.payout[pid];c.send(a?{t:'closed',m:'The host left the match. You won 🪙 '+a}:{t:'closed'})}catch(e){}});const pr=pp.peer;setTimeout(()=>{try{pr.destroy()}catch(e){}},400);clearTimeout(LT);LG=null;pp.host=false;pp.peer=null;pp.conns={};room=null;G=null;gm=null;$('win').style.display='none';show('online')}
+function pLeaveClient(){pp.intentional=true;try{pp.conn&&pp.conn.close()}catch(e){}try{pp.peer&&pp.peer.destroy()}catch(e){}pp.conn=null;pp.peer=null;room=null;G=null;gm=null;$('win').style.display='none';show('online')}
+function p2pJoin(){if(!window.Peer)return toast('PeerJS failed to load. Check your internet.');if(P.coins<100)return toast('You need at least 100 coins to play online');const code=($('pcode').value||'').trim();if(!/^\d{6}$/.test(code))return toast('Enter the 6-digit room code');pReset();
+ const pr=new Peer();pp.peer=pr;toast('Connecting...');
+ pr.on('open',()=>{const c=pr.connect('ludo-'+code,{reliable:true});pp.conn=c;c.on('open',()=>c.send({t:'hello',name:P.name,avatar:P.avatar,coins:P.coins}));
+  c.on('data',d=>{mode='P';if(d&&d.t==='closed'){toast(d.m||'The host closed the room');pLeaveClient();return}if(d&&d.t==='err'){pp.intentional=true;toast(d.m);pLeaveClient();return}if(d&&d.t==='room'&&d.state==='lobby'&&d.bet&&P.coins<d.bet){pp.intentional=true;toast('You need '+d.bet+' coins to join this room');pLeaveClient();return}on(d)});
+  c.on('close',()=>{if(!pp.intentional){toast('Disconnected from the host');pLeaveClient()}})});
+ pr.on('error',e=>toast(e.type==='peer-unavailable'?'Room not found':'Network problem: '+(e.type||'error')))}
+/* ---------- daily reward, missions, profile, coin history ---------- */
+if(!P.dr)P.dr={cnt:0,last:P.daily||''};P.hist=P.hist||[];P.ms=P.ms||{};P.mh=P.mh||[];P.hw=P.hw||0;
+const DR=[10,20,30,40,50,60,100],today=()=>new Date().toDateString(),dAvail=()=>P.dr.last!==today(),goHome=()=>{refreshHome();show('home')};
+function addC(a,why){P.coins=Math.max(0,P.coins+a);P.hist.unshift({a,why,d:new Date().toLocaleString()});if(P.hist.length>40)P.hist.length=40;sv()}
+function openDaily(){renderDaily();show('daily')}
+function renderDaily(){const k=P.dr.cnt%7,av=dAvail(),full=!av&&P.dr.cnt>0&&k===0;
+ $('dgrid').innerHTML=DR.map((r,i)=>{const dn=full||i<k,cu=av&&i===k;return`<div class="dc${dn?' done':''}${cu?' cur':''}${i===6?' d7':''}">Day ${i+1}<b>🪙 ${r}</b>${dn?'Claimed ✓':cu?'Today':'🔒'}</div>`}).join('');
+ const b=$('dclaim');b.disabled=!av;b.textContent=av?'Claim 🪙 '+DR[k]:'Come back tomorrow'}
+function claimDaily(){if(!dAvail())return toast('Already claimed today');const k=P.dr.cnt%7;P.dr.cnt++;P.dr.last=today();P.xp+=10;addC(DR[k],'Daily reward, day '+(k+1));mprog('daily');toast('+'+DR[k]+' coins!');renderDaily();refreshHome()}
+const MS=[{id:'play',t:'Play a match',n:1,r:20,k:'play'},{id:'win',t:'Win a match',n:1,r:30,k:'win'},{id:'robot',t:'Play a match vs Robot',n:1,r:20,k:'robot'},{id:'online',t:'Play an Online Friend match',n:1,r:40,k:'online'},{id:'three',t:'Complete 3 matches',n:3,r:50,k:'play'},{id:'daily',t:'Claim the Daily Reward',n:1,r:10,k:'daily'}];
+function mday(){if(P.ms.day!==today())P.ms={day:today(),p:{},c:{}}}
+function mprog(k){mday();P.ms.p[k]=(P.ms.p[k]||0)+1;sv()}
+function openM(){renderM();show('missions')}
+function claimM(id){mday();const m=MS.find(x=>x.id===id);if(!m||P.ms.c[id]||(P.ms.p[m.k]||0)<m.n)return;P.ms.c[id]=1;P.xp+=10;addC(m.r,'Mission: '+m.t);renderM();refreshHome()}
+function renderM(){mday();$('mlist').innerHTML=MS.map(m=>{const p=Math.min(P.ms.p[m.k]||0,m.n),d=p>=m.n,c=P.ms.c[m.id];return`<div class="card"><div class="f"><span><b>${m.t}</b><br><small>Reward 🪙 ${m.r} · ${p}/${m.n}</small></span>${c?'<b>✅ Claimed</b>':`<button ${d?'':'disabled'} onclick="claimM('${m.id}')">${d?'Claim':'In progress'}</button>`}</div><div class="bar"><i style="width:${p*100/m.n}%"></i></div></div>`}).join('')}
+function endStat(win,cl){const p2p=cl||LG.p2p,rb=!cl&&LG.rb;P.matches++;if(win){P.wins++;P.streak++;P.best=Math.max(P.best,P.streak);P.xp+=50}else{P.streak=0;P.xp+=15}
+ P.mh.unshift({m:p2p?'Friend room':rb?'Robot bet':'Robot',r:win?'Won':'Lost',d:new Date().toLocaleDateString()});if(P.mh.length>15)P.mh.length=15;
+ mprog('play');if(win)mprog('win');mprog(p2p?'online':'robot');sv();emit(meMsg())}
+function openShop(){renderShop();show('shop')}
+function renderShop(){updCoins();$('hist').innerHTML=P.hist.map(h=>`<div class="f"><span>${esc(h.why)}<br><small>${esc(h.d)}</small></span><b style="color:${h.a>0?'#3ddc84':'#ff8a80'}">${h.a>0?'+':''}${h.a}</b></div>`).join('')||'<small>No coin activity yet.</small>'}
+const AC=[['🥇','First win',()=>P.wins>=1],['🔟','10 matches',()=>P.matches>=10],['🔥','3 wins in a row',()=>P.best>=3],['⭐','Level 5',()=>P.xp>=400],['💰','Won 🪙 1000+',()=>P.hw>=1000],['🎁','7 daily rewards',()=>P.dr.cnt>=7]];
+function openProf(){const m=meMsg();$('pfc').innerHTML=`<div class="card prof"><b style="font-size:44px">${m.avatar}</b><div class="pinfo"><div class="nm">${esc(m.name)}</div><div class="lv">${ACC?'@'+esc(ACC.user)+' · '+ACC.rid:''}</div><div class="lv">Level ${m.level} · XP ${m.xp%100}/100</div><div class="xp"><i style="width:${m.xp%100}%"></i></div></div></div>
+ <div class="stg"><div>Matches<b>${m.matches}</b></div><div>Wins<b>${m.wins}</b></div><div>Losses<b>${m.matches-m.wins}</b></div><div>Win rate<b>${m.matches?Math.round(m.wins*100/m.matches):0}%</b></div><div>Coins<b>🪙 ${m.coins}</b></div><div>Highest win<b>🪙 ${P.hw}</b></div></div>
+ <div class="card"><h3>Achievements</h3>${AC.map(a=>`<span class="badge${a[2]()?' on':''}">${a[0]} ${a[1]}</span>`).join('')}</div>
+ <div class="card"><h3>Match history</h3>${P.mh.map(h=>`<div class="f"><span>${h.m} · ${h.d}</span><b>${h.r}</b></div>`).join('')||'<small>No matches yet.</small>'}</div>
+ <button class="g" style="width:100%" onclick="ren()">✏ Change Name</button><button class="g" style="width:100%" onclick="cycAv();openProf()">Change Avatar</button>`;show('profile')}
+/* ---------- Help Center ---------- */
+let hvw=[],statId=null;try{$('vol').value=LS.vol??.5}catch(e){}
+const WA=[['+880 1622-669017','8801622669017'],['01983429766','8801983429766']];
+const CATS=['Lost Coins','Betting Problem','Match Result Problem','Online Match Problem','Friend Invite Problem','Room Join Problem','Robot Match Problem','Daily Reward Problem','Game Bug','Other Problem'],RR=['Cheating','Match Abuse','Harassment','Spam Invite','Betting Abuse','Other Violation'];
+const opts=(a,v)=>a.map(x=>`<option${x===v?' selected':''}>${x}</option>`).join('');
+const FAQ=[['How is my progress saved?','Coins, level, stats, missions and daily reward progress are saved in this phone\'s browser. Open the game in the same browser each time. Clearing browser data or using Reset Progress deletes them.'],['How to play against a robot?','Main menu, Play vs Robot. Pick Easy, Normal or Hard and the number of players. It works offline and uses no coins.'],['How to use Robot Betting?','Main menu, Robot Betting. Pick a stake and confirm. The stake is taken when the match starts. Win to get stake × players. Lose, or leave early, and the stake is gone.'],['How to claim daily rewards?','Main menu, Daily. Claim once a day. Day 7 pays 100 coins, then it restarts at Day 1.'],['How to create a private room?','Main menu, Online Friend Room. Pick a bet and 2, 3 or 4 players. Share the 6-digit code with your friends. Both phones need internet.'],['How to join a friend\'s room?','Online Friend Room, type the 6-digit code and tap Join. You need enough coins for the bet. It is paid when the match starts.'],['How to invite friends?','Inside your room tap Share to send the room code through any app.'],['What if a player leaves a bet match?','The player who leaves loses the bet. If only one paid player is left, they win the pot. In a free room a bot takes over.'],['How to recover lost coins?','Open Shop, Coin history, and check the match. If coins are still missing, use Report a Problem with the Match ID.'],['How do missions work?','Main menu, Missions. Progress counts automatically, then tap Claim. Missions reset every day.'],['How to report a player?','Help Center, Report a Player. Send the name, Match ID and what happened on WhatsApp.'],['The game is stuck. What now?','Tap Leave, confirm, and start the mode again. If it keeps happening, use Report a Problem.']];
+function openHC(){hvw=[];hcv('menu');show('hc')}
+const hcBack=()=>{if(hvw.length>1){hvw.pop();const[v,a]=hvw[hvw.length-1];hcv(v,a,1)}else goHome()};
+function waSend(n,txt){const u='https://wa.me/'+WA[n][1]+'?text='+encodeURIComponent(txt);if(!window.open(u,'_blank'))location.href=u}
+function cpy(t){(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('Number copied'),()=>toast(t))}
+function hcv(v,a,back){if(!back)hvw.push([v,a]);const B=$('hcb');$('hct').textContent={menu:'HELP CENTER',faq:'FAQ',report:'REPORT A PROBLEM',preport:'REPORT A PLAYER',contact:'CONTACT SUPPORT',rules:'RULES & COINS'}[v];
+ const me=`Name: ${P.name}\nLevel: ${Math.floor(P.xp/100)+1} | Coins: ${P.coins}`,wb=f=>WA.map((w,i)=>`<button class="wa" style="width:100%" onclick="${f}(${i})">💬 Send on WhatsApp ${w[0]}</button>`).join('');
+ if(v==='menu'){const b=(f,i,t,d)=>`<button class="mode" onclick="${f}"><i>${i}</i><span><b>${t}</b><small>${d}</small></span></button>`;
+  B.innerHTML=b("hcv('faq')",'❓','FAQ','Answers to common questions')+b("hcv('report')",'📝','Report a Problem','Send details to support on WhatsApp')+b("hcv('report','Lost Coins')",'🪙','Coin &amp; Betting Help','Lost coins or bet problems')+b("hcv('report','Online Match Problem')",'🌐','Online Match Help','Disconnects, rooms, invites')+b("hcv('preport')",'🚩','Report a Player','Cheating or abuse')+b("hcv('contact')",'💬','Contact Support','WhatsApp numbers')+b("hcv('rules')",'📖','Rules &amp; coins','How the game works');return}
+ if(v==='faq'){B.innerHTML='<input id="fq" placeholder="Search questions..." oninput="faqList()"><button style="width:100%" onclick="faqList()">🔍 Search</button><div id="fql"></div>';faqList();return}
+ if(v==='report'){B.innerHTML=`<div class="card"><h3>Report a problem</h3><input id="f_n" value="${esc(P.name)}" placeholder="Your name" maxlength="16"><select id="f_c">${opts(CATS,a)}</select><input id="f_m" value="${esc(LS.lm||'')}" placeholder="Match ID (optional)"><input id="f_r" placeholder="Room code (optional)"><textarea id="f_d" rows="5" placeholder="Describe the problem (10+ characters)"></textarea><div class="row"><button class="g" onclick="hcBack()">Cancel</button></div>${wb('sendRep')}<small>This opens WhatsApp with your report filled in. Press send there.</small></div>`;return}
+ if(v==='preport'){B.innerHTML=`<div class="card"><h3>Report a player</h3><input id="p_n" placeholder="Reported player name"><input id="p_m" value="${esc(LS.lm||'')}" placeholder="Match ID / room code"><select id="p_r">${opts(RR)}</select><textarea id="p_d" rows="4" placeholder="What happened? (10+ characters)"></textarea><div class="row"><button class="g" onclick="hcBack()">Cancel</button></div>${wb('sendPRep')}</div>`;return}
+ if(v==='contact'){B.innerHTML='<div class="card"><h3>WhatsApp support</h3><small>Message us on WhatsApp. Please include your name, the problem and the Match ID if you have one.</small></div>'+WA.map((w,i)=>`<div class="card"><div class="big" style="margin-bottom:6px">${w[0]}</div><div class="row"><button class="wa" onclick="waHello(${i})">💬 Open WhatsApp</button><button class="g" onclick="cpy('${w[0]}')">Copy number</button></div></div>`).join('')+'<button class="mode" onclick="hcv(\'faq\')"><i>❓</i><span><b>FAQ</b><small>Quick answers first</small></span></button>';return}
+ if(v==='rules'){B.innerHTML='<div class="card"><h3>Rules</h3><small>Roll a 6 to leave the yard. A 6 gives another roll. Land on an opponent outside a star square to send them home. Get all 4 tokens to the centre to win.</small></div><div class="card"><h3>Coins</h3><small>Free modes use no coins. Robot bet: the stake is taken at the start, win to get stake × players, lose or leave early and it is gone. Friend rooms: every player pays the bet and the winner takes the pot.</small></div><div class="card"><small>Developed by Muin</small></div>'}}
+function faqList(){const q=($('fq').value||'').toLowerCase();$('fql').innerHTML=FAQ.filter(f=>!q||(f[0]+f[1]).toLowerCase().includes(q)).map(f=>`<details class="card"><summary>${f[0]}</summary><p>${f[1]}</p></details>`).join('')||'<div class="sub">No answer found. Use Report a Problem.</div>'}
+function waHello(n){waSend(n,'Hello, I need help with the Ludo game.\\nName: '+P.name+'\\nLevel: '+(Math.floor(P.xp/100)+1)+' | Coins: '+P.coins)}
+function sendRep(n){const d=$('f_d').value.trim();if(d.length<10)return toast('Describe the problem (10+ characters)');waSend(n,`Ludo problem report\nName: ${$('f_n').value||P.name}\nLevel: ${Math.floor(P.xp/100)+1} | Coins: ${P.coins}\nCategory: ${$('f_c').value}\nMatch ID: ${$('f_m').value||'-'}\nRoom code: ${$('f_r').value||'-'}\nDetails: ${d}`)}
+function sendPRep(n){const d=$('p_d').value.trim();if(!$('p_n').value.trim())return toast('Enter the player name');if(d.length<10)return toast('Describe what happened (10+ characters)');waSend(n,`Ludo player report\nReporter: ${P.name}\nReported player: ${$('p_n').value}\nMatch/room: ${$('p_m').value||'-'}\nReason: ${$('p_r').value}\nDetails: ${d}`)}
+$('srv').value=LS.srv||(location.protocol.startsWith('http')?location.host:'');
+draw();axInit();
+</script></body></html>
